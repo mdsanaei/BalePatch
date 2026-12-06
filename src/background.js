@@ -1,7 +1,10 @@
 // BalePatch background worker, for reminders and for the popup's «باز کردن». It sets a Chrome alarm for each reminder
 // in chrome.storage.local ('reminders.items'), shows a notification when one is due, and on a click opens Bale's tab
-// at that chat and message. No network calls; nothing leaves the browser.
-importScripts('features/recent-chats/history.js', 'features/reminders/when.js');
+// at that chat and message. Its only network call is the once-a-day check for a newer release on GitHub
+// (features/update/update-bg.js), which carries no user data; nothing else leaves the browser.
+self.PatchUpdateConfig = { repo: 'mdsanaei/BalePatch', page: 'https://mdsanaei.github.io/BalePatch/' };
+importScripts('features/recent-chats/history.js', 'features/reminders/when.js',
+  'features/update/update-core.js', 'features/update/update-bg.js');
 
 const KEY = 'reminders.items';
 const JUMP = 'reminders.pendingJump';

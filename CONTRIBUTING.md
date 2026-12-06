@@ -4,7 +4,7 @@ Thanks for helping. A few rules keep the extension safe for the people who use i
 
 ## Ground rules
 
-- **No network, no remote code, no analytics.** The extension must not make network requests or load code from anywhere. The optional helpers in `tools/` talk only to the extension, over Chrome native messaging.
+- **No network, no remote code, no analytics.** The extension must not make network requests or load code from anywhere. The single exception is the once-a-day GET of `api.github.com/repos/mdsanaei/BalePatch/releases/latest` in `src/features/update/`, which sends no user data; do not add another. The optional helpers in `tools/` talk only to the extension, over Chrome native messaging.
 - **Never act on a user's Bale account by itself.** Anything that changes the account (pin, mark as unread, delete, forward, …) runs only on the user's own click or key, and through the same redux actions Bale's own menus dispatch.
 - **Learn Bale's page from its public code only.** Bale's web bundle (`https://web.bale.ai/` and its `/static/js/*.js` chunks) is readable without signing in. Element annotations such as `data-sentry-component`, `data-sentry-source-file`, `aria-label` and `data-testid` survive Bale's builds, unlike its hashed CSS class names, so prefer them. Do not copy Bale's code into this repository; describe what it does and write your own.
 - **Test against the mock, not a real account.** `test/mock/` is a fake Bale page with invented names.

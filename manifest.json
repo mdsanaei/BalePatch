@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "BalePatch",
-  "version": "0.4.53",
+  "version": "0.5.0",
   "description": "افزونهٔ غیررسمی و متن‌باز برای بلهٔ وب: میان‌برها، فهرست‌های بهتر، یادداشت و کار روی پیام، بازگردانی، متن صوتی روی همین رایانه.",
   "minimum_chrome_version": "111",
   "permissions": [
@@ -94,7 +94,8 @@
         "src/features/emoji-keys/emoji-keys.js",
         "src/features/date-jump/month.js",
         "src/features/date-jump/date-jump.js",
-        "src/features/about/about.js"
+        "src/features/about/about.js",
+        "src/features/update/update-notice.js"
       ],
       "css": [
         "src/core/core.css",
@@ -122,7 +123,8 @@
         "src/features/undo/undo.css",
         "src/features/emoji-keys/emoji-keys.css",
         "src/features/date-jump/date-jump.css",
-        "src/features/voice-text/voice-text.css"
+        "src/features/voice-text/voice-text.css",
+        "src/features/update/update-notice.css"
       ],
       "run_at": "document_idle"
     },

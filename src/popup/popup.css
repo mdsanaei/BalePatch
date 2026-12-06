@@ -66,3 +66,14 @@ kbd { font-family: inherit; font-size: 12px; background: var(--soft); border: 1p
 .settings .set-title { padding: 0; }
 .set-row { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 1.6; }
 .set-row select { font: inherit; font-size: 13px; padding: 2px 6px; }
+/* new-version strip (popup.js) */
+.upstrip { display: flex; align-items: center; gap: 8px; font-size: 12.5px; line-height: 1.7; padding: 6px 14px; background: #e4f7f2; color: #06433a; border-bottom: 1px solid #c4ebe1; --ac: #00b894; --ac2: #007a64; }
+.upstrip[hidden] { display: none; }
+.upstrip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ac); flex: none; }
+.upstrip b { font-weight: 700; }
+.upstrip button { border: 0; background: none; font: inherit; cursor: pointer; color: inherit; padding: 0; }
+.upstrip .up-go { margin-inline-start: auto; font-weight: 700; color: var(--ac2); white-space: nowrap; }
+.upstrip .up-go:hover { text-decoration: underline; }
+.upstrip .up-x { margin-inline-start: 2px; opacity: .6; font-size: 13px; }
+.upstrip .up-x:hover { opacity: 1; }
+@media (prefers-color-scheme: dark) { .upstrip { background: #14302b; color: #c6f3ea; border-bottom-color: #215046; --ac: #1fcfa8; --ac2: #4fe0bf; } }

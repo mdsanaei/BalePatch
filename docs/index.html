@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>بله‌پچ — دانلود و نصب افزونهٔ کروم برای پیام‌رسان بله</title>
+<meta name="description" content="افزونهٔ رایگان کروم برای نسخهٔ وب پیام‌رسان بله: جابه‌جایی سریع بین گفتگوها، لغو تا ۱۰ ثانیه، متن‌های آماده و تاریخ شمسی. دانلود و راهنمای نصب.">
+<meta name="theme-color" content="#007c66">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="بله‌پچ — دانلود و نصب افزونهٔ کروم برای پیام‌رسان بله"><meta property="og:description" content="افزونهٔ رایگان کروم برای نسخهٔ وب پیام‌رسان بله: جابه‌جایی سریع بین گفتگوها، لغو تا ۱۰ ثانیه، متن‌های آماده و تاریخ شمسی. دانلود و راهنمای نصب."><meta property="og:type" content="website"><meta property="og:url" content="https://mdsanaei.github.io/BalePatch/"><meta property="og:locale" content="fa_IR">
+<link rel="canonical" href="https://mdsanaei.github.io/BalePatch/">
+<link rel="icon" type="image/png" href="assets/icon128.png">
+<style>
+@font-face{font-family:Vazirmatn;font-weight:400;font-display:swap;src:url(assets/fonts/vazirmatn-arabic-400-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+@font-face{font-family:Vazirmatn;font-weight:500;font-display:swap;src:url(assets/fonts/vazirmatn-arabic-500-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+@font-face{font-family:Vazirmatn;font-weight:700;font-display:swap;src:url(assets/fonts/vazirmatn-arabic-700-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+@font-face{font-family:Vazirmatn;font-weight:900;font-display:swap;src:url(assets/fonts/vazirmatn-arabic-900-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+@font-face{font-family:Vazirmatn;font-weight:100 599;font-display:swap;src:url(assets/fonts/vazirmatn-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
+@font-face{font-family:Vazirmatn;font-weight:600 900;font-display:swap;src:url(assets/fonts/vazirmatn-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
+:root{--bg:#fcfdfd;--soft:#f4f5f7;--line:#e1e4ea;--text:#091e42;--sub:#5e6c84;--card:#ffffff;--shadow:0 1px 2px rgba(9,30,66,.08),0 4px 14px rgba(9,30,66,.07);--ok:#1a7f4b;--warn-bg:#fff6e0;--warn-line:#f0d58a;--warn-text:#6b4a00;color-scheme:light dark;}
+[data-p=bale]{--accent:#00b894;--btn:#007c66;--btn-h:#006a57;--btn-t:#fff;--ink:#007a64;--tint:#e4f7f2}
+[data-p=todo]{--accent:#5b5bd6;--btn:#4a4ac4;--btn-h:#3d3db0;--btn-t:#fff;--ink:#4338ca;--tint:#eeeefd}
+[data-p=cal]{--accent:#d9480f;--btn:#bf3f0a;--btn-h:#a63508;--btn-t:#fff;--ink:#b23a0b;--tint:#fdeee6}
+@media (prefers-color-scheme:dark){:root{--bg:#14171c;--soft:#1c2027;--line:#303744;--text:#e8eaee;--sub:#a1aabb;--card:#1a1e25;--shadow:0 1px 2px rgba(0,0,0,.5),0 6px 18px rgba(0,0,0,.35);--ok:#5fd394;--warn-bg:#2d2615;--warn-line:#5b4a1d;--warn-text:#f0d58a;}
+[data-p=bale]{--accent:#1fcfa8;--btn:#1fcfa8;--btn-h:#4be0be;--btn-t:#042a22;--ink:#4fe0bf;--tint:#14302b}
+[data-p=todo]{--accent:#8b8bf0;--btn:#9c9cf5;--btn-h:#b3b3f9;--btn-t:#13133a;--ink:#b0b0fa;--tint:#23234a}
+[data-p=cal]{--accent:#ff8a4c;--btn:#ff9a63;--btn-h:#ffae80;--btn-t:#3a1500;--ink:#ffb184;--tint:#3b2518}
+[data-p=bale] .step .n,[data-p=bale] .upd .n{background:var(--accent);color:var(--btn-t)}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Vazirmatn,Tahoma,system-ui,sans-serif;font-size:16px;line-height:1.9}
+.en{unicode-bidi:isolate;direction:ltr;display:inline-block;font-weight:700;line-height:1.5}
+code,.mono{font-family:Consolas,"Cascadia Mono",monospace;direction:ltr;unicode-bidi:isolate;display:inline-block;font-size:.88em;line-height:1.5}
+a{color:var(--ink)}
+button{font:inherit;cursor:pointer}
+svg{display:block}
+
+/* ---------- download page ---------- */
+.wrap{max-width:980px;margin-inline:auto;padding:0 24px}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 0;font-size:14px;color:var(--sub)}
+.topbar .brand img,.topbar .brand svg{width:28px;height:28px;border-radius:7px}
+.topbar .brand{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--text)}
+.hero{display:grid;grid-template-columns:1fr auto;gap:32px;align-items:center;padding:34px 0 40px}
+.hero .mark{width:104px;height:104px;border-radius:26px;box-shadow:var(--shadow)}
+.hero h1{font-size:44px;line-height:1.35;margin:0 0 4px;font-weight:900;letter-spacing:-.2px}
+.hero .en-name{font-size:15px;color:var(--sub);font-weight:500;margin-bottom:14px}
+.hero p.lead{font-size:20px;line-height:2;margin:0 0 20px;max-width:34em}
+.dl{display:inline-flex;align-items:center;gap:14px;background:var(--btn);color:var(--btn-t);border:0;border-radius:16px;padding:14px 26px 14px 30px;text-decoration:none;box-shadow:0 6px 20px color-mix(in srgb,var(--btn) 38%,transparent);transition:background .15s}
+.dl:hover{background:var(--btn-h)}
+.dl:focus-visible,.btn:focus-visible,a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.dl svg{width:30px;height:30px;flex:none}
+.dl .t1{display:block;font-size:22px;font-weight:900;line-height:1.5}
+.dl .t2{display:block;font-size:13.5px;opacity:.9;line-height:1.5;font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;font-size:14px}
+.chip{display:inline-flex;gap:6px;align-items:center;background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:2px 12px;color:var(--sub);line-height:1.8}
+.chip b{color:var(--text);font-weight:700}
+.chip.free{background:var(--tint);border-color:transparent;color:var(--ink);font-weight:500}
+.reassure{margin-top:12px;font-size:14px;color:var(--sub);line-height:1.9}
+.phone-note{display:none;margin:0 0 16px;padding:12px 14px;border-radius:14px;background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn-text);font-size:14.5px;line-height:1.95}
+.phone-note .btn{margin-top:8px}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:3px 14px;font-size:14px;text-decoration:none;line-height:1.9}
+.btn:hover{border-color:var(--accent)}
+.btn.sm{padding:0 10px;font-size:13px}
+.unofficial{margin-top:14px;font-size:13px;color:var(--sub);border-inline-start:3px solid var(--line);padding-inline-start:10px}
+section.sec{padding:36px 0;border-top:1px solid var(--line)}
+section.sec>h2{font-size:28px;margin:0 0 6px;font-weight:900;line-height:1.5}
+section.sec>.sub{color:var(--sub);margin:0 0 22px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.feat{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.feat .ic{flex:none;width:30px;height:30px;border-radius:9px;background:var(--tint);color:var(--ink);display:grid;place-items:center;margin-top:3px}
+.feat h3{margin:0;font-size:16.5px;font-weight:700;line-height:1.8}
+.feat p{margin:0;font-size:14.5px;color:var(--sub);line-height:1.9}
+.tag{font-size:11.5px;font-weight:700;background:var(--soft);color:var(--sub);border-radius:6px;padding:0 7px;margin-inline-start:6px;vertical-align:1px}
+.steps{display:flex;flex-direction:column;gap:18px;counter-reset:s}
+.step{display:grid;grid-template-columns:44px 1fr minmax(0,420px);gap:6px 20px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px}
+.step .n{width:44px;height:44px;border-radius:50%;background:var(--accent);color:var(--btn-t);font-weight:900;font-size:22px;display:grid;place-items:center;line-height:1}
+[data-p=bale] .step .n,[data-p=bale] .upd .n{background:var(--btn);color:#fff}
+.step h3{margin:0 0 2px;font-size:19px;font-weight:700;line-height:1.7}
+.step p{margin:0;color:var(--sub);font-size:15px;line-height:2}
+.step .ill{grid-row:1/span 2;grid-column:3}
+.step .tx{grid-column:2}
+.warn{margin-top:8px!important;padding:8px 12px;border-radius:12px;background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn-text)!important;font-size:14px!important}
+.copyrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.copyrow code{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:2px 10px;font-size:15px;color:var(--text)}
+.upd{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.upd li{list-style:none;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;font-size:14.5px;line-height:1.9;position:relative}
+.upd .n{width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--btn-t);font-weight:900;display:grid;place-items:center;margin-bottom:6px;font-size:15px;line-height:1}
+.upd{padding:0;margin:0}
+.faq details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:2px 16px;margin-bottom:10px}
+.faq summary{cursor:pointer;font-weight:700;padding:8px 0;font-size:16px;line-height:1.8}
+.faq details p{margin:0 0 10px;color:var(--sub);font-size:15px}
+.priv{background:var(--tint);border-radius:20px;padding:22px 24px;display:flex;gap:18px;align-items:flex-start}
+.priv svg{flex:none;color:var(--ink)}
+.priv h2{margin:0 0 4px!important;font-size:22px!important}
+.priv p{margin:0;font-size:15.5px}
+.opt{border:2px dashed var(--line);border-radius:20px;padding:20px 22px;background:var(--soft)}
+.opt h3{margin:0 0 4px;font-size:18px}
+.opt p{margin:4px 0;font-size:15px;color:var(--sub)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.settings-card{display:grid;grid-template-columns:1fr minmax(0,330px);gap:20px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px}
+.others{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.other{display:flex;align-items:center;gap:14px;border:1px solid var(--line);border-radius:16px;padding:14px;text-decoration:none;color:var(--text);background:var(--card)}
+.other:hover{border-color:var(--accent)}
+.other img,.other svg.mk{width:52px;height:52px;border-radius:13px;flex:none}
+.other b{display:block;font-size:17px;line-height:1.6}
+.other span{font-size:14px;color:var(--sub);line-height:1.7;display:block}
+footer.pf{border-top:1px solid var(--line);padding:24px 0 44px;color:var(--sub);font-size:13.5px;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+footer.pf a{color:var(--sub)}
+
+/* ---------- illustrations ---------- */
+.ill svg,.ill .mock{width:100%;height:auto}
+.mock{direction:ltr;text-align:left;font-family:"Segoe UI",Vazirmatn,sans-serif;font-size:12.5px;line-height:1.4;border:1px solid var(--line);border-radius:12px;background:var(--soft);overflow:hidden}
+.mock .tabs{display:flex;gap:4px;padding:6px 8px 0;background:color-mix(in srgb,var(--sub) 14%,var(--soft))}
+.mock .tabs span{background:var(--card);border-radius:8px 8px 0 0;padding:4px 12px;font-size:11.5px;color:var(--text)}
+.mock .addr{display:flex;align-items:center;gap:8px;padding:6px 8px;background:var(--card);border-bottom:1px solid var(--line)}
+.mock .addr i{flex:1;font-style:normal;background:var(--soft);border-radius:99px;padding:3px 12px;color:var(--text);font-size:12px}
+.mock .addr.hl i{outline:2px solid var(--accent);background:var(--tint)}
+.mock .ph{padding:10px 12px;background:var(--bg)}
+.mock .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.mock h4{margin:0;font-size:15px;font-weight:500;color:var(--text)}
+.mock .tog{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text)}
+.mock .sw{width:28px;height:16px;border-radius:99px;background:#9aa0a6;position:relative}
+.mock .sw::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff}
+.mock .sw.on{background:#1a73e8}.mock .sw.on::after{left:14px}
+.mock .acts{display:flex;gap:6px;flex-wrap:wrap}
+.mock .acts span{border:1px solid var(--line);border-radius:99px;padding:3px 12px;font-size:12px;color:#1a73e8;background:var(--card)}
+.mock .hl{outline:3px solid var(--accent);outline-offset:2px;border-radius:99px}
+.mock .acts span.hl{outline:3px solid var(--accent);outline-offset:2px;border-radius:99px}
+.mock .card{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 10px;display:flex;align-items:center;gap:10px;color:var(--text)}
+.mock .card .ico{width:30px;height:30px;border-radius:8px;flex:none}
+.mock .card small{display:block;color:var(--sub);font-size:11px}
+.mock .card .rl{margin-inline-start:auto;width:22px;height:22px;border-radius:50%;border:2px solid var(--accent);display:grid;place-items:center;color:var(--accent)}
+.callout{position:absolute;background:var(--accent);color:var(--btn-t);border-radius:99px;font-size:11.5px;font-weight:700;padding:1px 9px;white-space:nowrap}
+.rel{position:relative}
+.explorer{direction:ltr;text-align:left;font-family:"Segoe UI",Vazirmatn,sans-serif;font-size:12.5px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px;display:flex;gap:14px;align-items:flex-start;line-height:1.4;color:var(--text)}
+.explorer .f{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;width:78px;text-align:center;word-break:break-all}
+.explorer .menu{border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);background:var(--bg);min-width:150px;padding:4px;font-size:12px;margin-top:20px}
+.explorer .menu div{padding:3px 10px;border-radius:5px}
+.explorer .menu .sel{background:var(--tint);outline:2px solid var(--accent);font-weight:600}
+.explorer .menu .sep{height:1px;padding:0;background:var(--line);margin:3px 0}
+.dialog{direction:ltr;text-align:left;font-family:"Segoe UI",Vazirmatn,sans-serif;font-size:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden;color:var(--text);line-height:1.4}
+.dialog .tt{padding:6px 10px;font-weight:600;border-bottom:1px solid var(--line);background:var(--soft)}
+.dialog .body{padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.dialog .it{display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:5px}
+.dialog .it.sel{background:var(--tint);outline:2px solid var(--accent)}
+.dialog .in{padding-inline-start:22px;color:var(--sub)}
+.dialog .ft{display:flex;justify-content:flex-end;gap:6px;padding:6px 10px;border-top:1px solid var(--line);background:var(--soft)}
+.dialog .ft span{border:1px solid var(--line);border-radius:5px;padding:2px 12px;background:var(--card)}
+.dialog .ft span.pri{background:#1a73e8;color:#fff;border-color:#1a73e8}
+.kcap{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:30px;padding:0 8px;border:1px solid var(--line);border-bottom-width:3px;border-radius:7px;background:var(--card);font:700 13px Consolas,monospace;direction:ltr}
+.hostmini{direction:ltr;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.hostmini .hd{height:26px;background:color-mix(in srgb,var(--sub) 14%,var(--soft));display:flex;align-items:center;gap:5px;padding:0 10px}
+.hostmini .hd i{width:8px;height:8px;border-radius:50%;background:var(--line);display:block}
+.hostmini .bd{padding:14px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:13px;color:var(--sub);flex-direction:column;text-align:center;line-height:1.8}
+
+@media (max-width:760px){
+  .wrap{padding:0 18px}
+  .hero{grid-template-columns:1fr;gap:16px;padding:18px 0 28px}
+  .hero .mark{width:76px;height:76px;border-radius:19px;order:-1}
+  .hero h1{font-size:34px}
+  .hero p.lead{font-size:17.5px}
+  .dl{display:flex;justify-content:center;width:100%}
+  .phone-note{display:block}
+  .grid,.two,.others{grid-template-columns:1fr}
+  .step{grid-template-columns:40px 1fr;padding:16px}
+  .step .ill{grid-row:auto;grid-column:1/-1;order:3;margin-top:8px}
+  .step .tx{grid-column:2}
+  .step .n{width:40px;height:40px;font-size:20px}
+  .upd{grid-template-columns:1fr 1fr}
+  .settings-card{grid-template-columns:1fr}
+  .priv{flex-direction:column;gap:8px}
+  section.sec>h2{font-size:24px}
+  .dl .t1{font-size:20px}
+  .two{grid-template-columns:1fr}
+}
+@media (max-width:460px){
+  .upd{grid-template-columns:1fr}
+  .topbar{font-size:13px}
+}
+
+</style>
+</head>
+<body data-p="bale"><div class="wrap">
+<div class="topbar"><div class="brand"><img src="assets/icon128.png" alt="" width="128" height="128"><span>بله‌پچ</span></div><span>افزونهٔ رایگان برای مرورگر کروم</span></div>
+<main>
+<div class="hero"><div>
+<div class="phone-note"><b>با گوشی آمده‌اید؟</b> کروم گوشی افزونه نمی‌پذیرد؛ نصب فقط روی رایانه (ویندوز، مک یا لینوکس) انجام می‌شود. این صفحه را بخوانید و پیوندش را برای خودتان بفرستید تا پشت رایانه باز کنید.<br><button class="btn" data-copy="https://mdsanaei.github.io/BalePatch/">کپی پیوند این صفحه</button></div>
+<h1>بله‌پچ</h1><div class="en-name"><span class="en" style="font-weight:500">BalePatch</span> · برای پیام‌رسان بله (web.bale.ai)</div>
+<p class="lead">چند امکان تازه برای نسخهٔ وب پیام‌رسان بله: جابه‌جایی سریع بین گفتگوها، لغو کارهای ناخواسته، متن‌های آماده و تاریخ شمسی روی پیام‌ها.</p>
+<a class="dl" id="dl" href="https://github.com/mdsanaei/BalePatch/releases/latest/download/BalePatch.zip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg><span><span class="t1">دانلود بله‌پچ</span><span class="t2" id="dl-sub">فایل ZIP برای کروم</span></span></a>
+<div class="chips" id="meta"><span class="chip">آخرین نسخه</span><span class="chip free">رایگان و متن‌باز</span><span class="chip">بدون ثبت‌نام</span></div>
+<div class="reassure">بعد از دانلود، فقط شش گام ساده تا نصب مانده است؛ پایین‌تر همه را با عکس نشان داده‌ایم.</div>
+<div class="unofficial">بله‌پچ پروژه‌ای مستقل است و به شرکت بله وابسته نیست. «بله» فقط برای گفتن این است که افزونه روی کدام سایت کار می‌کند.</div>
+</div><img class="mark" src="assets/icon128.png" alt="" width="128" height="128"></div>
+<section class="sec"><h2>بله‌پچ چه می‌کند؟</h2><p class="sub">امکان‌ها به زبان ساده؛ همه را می‌توانید روی پیام‌رسان بله (web.bale.ai) ببینید.</p><div class="grid"><div class="feat"><div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div><h3>جابه‌جایی سریع</h3><p>با <span class="en">Alt+Q</span> بین گفتگوهای اخیر می‌پرید و با <span class="en">Ctrl+K</span> هر گفتگو یا کاری را جست‌وجو می‌کنید.</p></div></div><div class="feat"><div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div><h3>حالت کار</h3><p>گفتگوهای بی‌صدا موقتاً پنهان می‌شوند تا فقط چیزهای مهم را ببینید؛ با یک کلید یا همان دکمه برمی‌گردند.</p></div></div><div class="feat"><div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div><h3>برگزیده‌ها و رنگ</h3><p>گفتگوهای مهم را برگزیده کنید، با <span class="en">Alt+1</span> تا <span class="en">Alt+9</span> باز کنید و برای هرکدام رنگ بگذارید.</p></div></div><div class="feat"><div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div><h3>لغو تا ۱۰ ثانیه</h3><p>اگر پیامی را اشتباهی بازارسال، حذف یا ویرایش کردید، ده ثانیه فرصت دارید «بازگردانی» را بزنید.</p></div></div><div class="feat"><div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div><h3>متن‌های آماده</h3><p>جمله‌های پرتکرار را یک بار بنویسید و با تایپ <span class="en">;</span> در هر گفتگو بگذارید.</p></div></div><div class="feat"><div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div><h3>یادداشت و یادآوری</h3><p>از هر پیام یادداشت خصوصی، کار یا یادآوری بسازید؛ همه فقط پیش خودتان می‌ماند.</p></div></div><div class="feat"><div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div><h3>تاریخ شمسی و قمری</h3><p>برچسب تاریخ گفتگوها شمسی می‌شود و میلادی و قمری هم کنارش هست؛ با <span class="en">Alt+G</span> به هر تاریخ می‌پرید.</p></div></div><div class="feat"><div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div><h3>حالت محرمانه</h3><p>نام‌ها، عکس‌ها و پیام‌ها مات می‌شوند تا کسی از پشت سر نخواند؛ هرچه موس رویش برود واضح می‌شود.</p></div></div><div class="feat"><div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div><h3>تبدیل صدا به متن<span class="tag">با برنامهٔ کمکی</span></h3><p>پیام‌های صوتی روی همین رایانه و بی‌اینترنت به متن فارسی یا انگلیسی تبدیل می‌شوند.</p></div></div></div></section>
+<section class="sec" id="install"><h2>نصب در شش گام</h2><p class="sub">نیازی به حساب یا فروشگاه نیست. حدود سه دقیقه طول می‌کشد و فقط یک بار لازم است.</p><div class="steps"><div class="step"><div class="n">۱</div><div class="tx"><h3>فایل را دانلود کنید</h3><p>دکمهٔ بزرگ بالای صفحه را بزنید تا فایل <code>BalePatch.zip</code> در پوشهٔ Downloads ذخیره شود.</p></div><div class="ill"><div class="mock" aria-hidden="true"><div class="tabs"><span>BalePatch</span></div><div class="ph"><div class="card"><svg class="ico" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#00b894"/><path d="M13 7h3v3h-3zm3 3h3v3h-3zm-3 3h3v3h-3zm3 3h3v3h-3zm-4 3h8v7h-8z" fill="#fff"/></svg><div>BalePatch.zip<small>Downloads</small></div><span class="rl"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></div></div></div></div></div><div class="step"><div class="n">۲</div><div class="tx"><h3>فایل را از حالت فشرده درآورید</h3><p>روی فایل راست‌کلیک کنید و <span class="en">Extract All…</span> را بزنید (در ویندوز فارسی معادل آن). مقصد را جایی بگذارید که نگهش می‌دارید، مثلاً <b>Documents</b>.<p class="warn"><b>مهم:</b> این پوشه را بعداً پاک یا جابه‌جا نکنید؛ اگر پاک شود افزونه هم از کروم می‌رود.</p></p></div><div class="ill"><div class="explorer" aria-hidden="true"><div class="f"><svg width="44" height="44" viewBox="0 0 32 32"><path d="M6 3h14l6 6v20H6z" fill="#e9b949"/><path d="M20 3v6h6" fill="#c99a2a"/><path d="M14 8h3v2h-3zm0 4h3v2h-3zm0 4h3v2h-3z" fill="#fff"/></svg>BalePatch.zip</div><div class="menu"><div>Open</div><div class="sel">Extract All…</div><div class="sep"></div><div>Copy</div><div>Delete</div></div></div></div></div><div class="step"><div class="n">۳</div><div class="tx"><h3>صفحهٔ افزونه‌های کروم را باز کنید</h3><p>وب‌سایت‌ها اجازهٔ باز کردن این صفحه را ندارند، پس نشانی را کپی کنید، در نوار نشانی کروم بچسبانید و <span class="en">Enter</span> بزنید.<div class="copyrow"><code>chrome://extensions</code><button class="btn" data-copy="chrome://extensions">کپی نشانی</button></div></p></div><div class="ill"><div class="mock rel" aria-hidden="true"><div class="tabs"><span>Extensions</span></div><div class="addr hl"><i>chrome://extensions</i></div><div class="ph"><div class="row"><h4>Extensions</h4><div class="tog " style="">Developer mode <span class="sw "></span></div></div><div class="acts"><span class="">Load unpacked</span><span>Pack extension</span><span>Update</span></div></div></div></div></div><div class="step"><div class="n">۴</div><div class="tx"><h3>حالت توسعه‌دهنده را روشن کنید</h3><p>در گوشهٔ بالای همان صفحه کلید <span class="en">Developer mode</span> را روشن کنید. در کروم فارسی هم همین‌جاست و همین نام را دارد.</p></div><div class="ill"><div class="mock rel" aria-hidden="true"><div class="tabs"><span>Extensions</span></div><div class="addr "><i>chrome://extensions</i></div><div class="ph"><div class="row"><h4>Extensions</h4><div class="tog hl" style="padding:2px 8px">Developer mode <span class="sw on"></span></div></div><div class="acts"><span class="">Load unpacked</span><span>Pack extension</span><span>Update</span></div></div></div></div></div><div class="step"><div class="n">۵</div><div class="tx"><h3>پوشه را به کروم نشان دهید</h3><p>دکمهٔ <span class="en">Load unpacked</span> را بزنید و پوشه‌ای را که از ZIP درآورده‌اید (<code>BalePatch</code>) انتخاب کنید. همان پوشه‌ای که داخلش فایل <code>manifest.json</code> است، نه خود ZIP.</p></div><div class="ill"><div class="dialog" aria-hidden="true"><div class="tt">Select Folder</div><div class="body"><div class="it">📁 Documents</div><div class="it sel">📁 BalePatch</div><div class="in">manifest.json · icons · src …</div><div class="it" style="opacity:.55">📄 BalePatch.zip</div></div><div class="ft"><span class="pri">Select Folder</span><span>Cancel</span></div></div></div></div><div class="step"><div class="n">۶</div><div class="tx"><h3>صفحه را تازه کنید</h3><p>صفحهٔ بله را باز کنید و <span class="en">F5</span> بزنید. تمام؛ افزونه فعال است.</p></div><div class="ill"><div class="hostmini" aria-hidden="true"><div class="hd"><i></i><i></i><i></i></div><div class="bd"><span class="kcap">F5</span><span>صفحهٔ بله را تازه کنید</span></div></div></div></div></div></section>
+<section class="sec"><h2>برنامه‌های کمکی، فقط اگر خواستید</h2><p class="sub">بله‌پچ بدون این‌ها هم کامل کار می‌کند. نصب‌شان لازم نیست.</p>
+<div class="two"><div class="opt"><h3>تبدیل صدا به متن روی این رایانه <span class="tag">اختیاری</span></h3><p>برای دیدن متن پیام‌های صوتی. صدا هیچ‌جا فرستاده نمی‌شود. فقط ویندوز.</p><a class="btn" href="https://github.com/mdsanaei/BalePatch/tree/main/tools/voice-helper">راهنمای نصب</a></div>
+<div class="opt"><h3>کپی کردن فایل از گفتگو <span class="tag">اختیاری</span></h3><p>تا فایل را در پوشه یا برنامه‌ای دیگر با <span class="en">Ctrl+V</span> بچسبانید. فقط ویندوز.</p><a class="btn" href="https://github.com/mdsanaei/BalePatch/tree/main/tools/copy-helper">راهنمای نصب</a></div></div></section>
+<section class="sec" id="update"><h2>به‌روزرسانی</h2><p class="sub">وقتی بله‌پچ می‌گوید نسخهٔ تازه آمده، این چهار کار را بکنید. چیزی از تنظیمات و اطلاعاتتان پاک نمی‌شود.</p>
+<ol class="upd"><li><div class="n">۱</div>ZIP تازه را با دکمهٔ بالای صفحه دانلود کنید.</li><li><div class="n">۲</div>آن را در <b>همان پوشهٔ قبلی</b> باز کنید و اگر پرسید، فایل‌ها را <b>Replace</b> کنید.</li><li><div class="n">۳</div>در <span class="en">chrome://extensions</span> روی کارت بله‌پچ، دکمهٔ تازه‌سازی (<svg style="display:inline;vertical-align:-3px" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 11-2.5-5.8M20 4v5h-5"/></svg>) را بزنید.</li><li><div class="n">۴</div>صفحهٔ بله را با <span class="en">F5</span> تازه کنید.</li></ol></section>
+<section class="sec faq"><h2>اگر درست کار نکرد</h2><details><summary>افزونه بعد از بسته‌شدن کروم رفته است</summary><p>پوشهٔ افزونه را جابه‌جا یا پاک کرده‌اید. ZIP را دوباره باز کنید (جایی ثابت، مثلاً Documents) و گام‌های ۳ تا ۵ را تکرار کنید.</p></details><details><summary>تغییری نمی‌بینم</summary><p>صفحهٔ بله را با <span class="en">F5</span> تازه کنید. اگر باز هم نبود، در <span class="en">chrome://extensions</span> مطمئن شوید کلید بله‌پچ روشن است.</p></details><details><summary>اگر کروم دربارهٔ «افزونه‌های حالت توسعه‌دهنده» هشدار داد</summary><p>این هشدار بی‌خطر است و برای افزونه‌هایی است که از فروشگاه کروم نصب نشده‌اند. دکمه‌ای را بزنید که افزونه را نگه می‌دارد و دکمهٔ غیرفعال‌کردن را نزنید. اگر افزونه غیرفعال شد، در <span class="en">chrome://extensions</span> کلیدش را دوباره روشن کنید.</p></details><details><summary>بعد از به‌روزرسانی بله چیزی کار نمی‌کند</summary><p>بله‌پچ به ساختار صفحهٔ بله وابسته است و گاهی پس از تغییر آن باید اصلاح شود. اعلان نسخهٔ تازه می‌آید؛ یا ماجرا را از بخش «گزارش مشکل» در پایین صفحه بنویسید.</p></details></section>
+<section class="sec"><div class="priv"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 018 0v2.5M12 15v2"/></svg><div><h2>حریم خصوصی</h2><p>بله‌پچ هیچ داده‌ای از شما یا گفتگوهایتان را به جایی نمی‌فرستد. پیام‌ها، یادداشت‌ها و تنظیمات فقط در همین مرورگر خودتان می‌مانند. تنها درخواست اینترنتی افزونه، پرسیدن «نسخهٔ تازه‌ای هست؟» از GitHub است، روزی یک بار و بدون هیچ اطلاعات شخصی.</p></div></div></section>
+<section class="sec"><h2>افزونه‌های دیگر همین سازنده</h2><div class="others"><a class="other" data-p="todo" href="https://mdsanaei.github.io/TodoPatch/"><svg class="mk" viewBox="0 0 64 64" role="img" aria-label="تودوپچ"><rect width="64" height="64" rx="16" fill="#5b5bd6"/><path d="M20 28.5l9.5 9.5L47 18.5" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><g><rect x="6" y="38" width="22" height="22" rx="6" fill="#fff" fill-opacity=".22"/><rect x="9.5" y="41.5" width="15" height="15" rx="3.5" fill="none" stroke="#fff" stroke-width="1.6" stroke-dasharray="3 2.4" stroke-linecap="round"/></g></svg><div><b>تودوپچ</b><span>راست‌به‌چین و کپی آسان در Microsoft To Do</span></div></a><a class="other" data-p="cal" href="https://mdsanaei.github.io/CalendarPatch/"><svg class="mk" viewBox="0 0 64 64" role="img" aria-label="تقویم‌پچ"><rect width="64" height="64" rx="16" fill="#d9480f"/><rect x="13" y="15" width="38" height="36" rx="6" fill="#fff"/><path d="M13 21a6 6 0 016-6h26a6 6 0 016 6v5H13z" fill="#fff" fill-opacity=".72"/><rect x="21" y="10" width="4.5" height="10" rx="2.2" fill="#fff"/><rect x="38.5" y="10" width="4.5" height="10" rx="2.2" fill="#fff"/><g fill="#d9480f"><circle cx="23" cy="34" r="2.7"/><circle cx="32" cy="34" r="2.7"/><circle cx="41" cy="34" r="2.7"/><circle cx="23" cy="43" r="2.7"/><circle cx="32" cy="43" r="2.7" opacity=".4"/></g><g><rect x="6" y="38" width="22" height="22" rx="6" fill="#fff" fill-opacity=".22"/><rect x="9.5" y="41.5" width="15" height="15" rx="3.5" fill="none" stroke="#fff" stroke-width="1.6" stroke-dasharray="3 2.4" stroke-linecap="round"/></g></svg><div><b>تقویم‌پچ</b><span>تقویم شمسی در Google Calendar</span></div></a></div></section>
+</main>
+<footer class="pf"><span>برای کنجکاوها: <a href="https://github.com/mdsanaei/BalePatch">کد این افزونه</a> <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" style="display:inline-block;vertical-align:-2px" aria-hidden="true"><path d="M8 0a8 8 0 00-2.5 15.6c.4.1.5-.2.5-.4v-1.4c-2.2.5-2.7-1-2.7-1-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.2.8 1.2.8.7 1.2 1.9.9 2.3.7.1-.5.3-.9.5-1.1-1.8-.2-3.6-.9-3.6-4 0-.9.3-1.6.8-2.1-.1-.2-.4-1 .1-2.1 0 0 .7-.2 2.2.8a7.5 7.5 0 014 0c1.5-1 2.2-.8 2.2-.8.4 1.1.2 1.9.1 2.1.5.6.8 1.3.8 2.1 0 3.1-1.9 3.7-3.6 3.9.3.2.5.7.5 1.4v2.2c0 .2.1.5.6.4A8 8 0 008 0z"/></svg> · <a href="https://github.com/mdsanaei/BalePatch/issues">گزارش مشکل</a></span><span>پروژهٔ شخصی و غیررسمی · متن‌باز · فونت <a href="https://github.com/rastikerdar/vazirmatn">وزیرمتن</a> با مجوز SIL OFL 1.1</span></footer>
+</div>
+<script>
+(function(){
+ var N="BalePatch";
+ function fa(s){return String(s).replace(/\d/g,function(d){return "۰۱۲۳۴۵۶۷۸۹"[d]}).replace(/\./g,"٫")}
+ document.addEventListener("click",function(e){
+  var c=e.target.closest("[data-copy]");if(!c)return;
+  var t=c.getAttribute("data-copy"),o=c.textContent;
+  function done(){c.textContent="کپی شد ✓";setTimeout(function(){c.textContent=o},1800)}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,done)}
+  else{var x=document.createElement("textarea");x.value=t;document.body.appendChild(x);x.select();try{document.execCommand("copy")}catch(_){}x.remove();done()}
+ });
+ if(/[?&]nofetch\b/.test(location.search)||!window.fetch)return;
+ fetch("https://api.github.com/repos/mdsanaei/"+N+"/releases/latest",{headers:{Accept:"application/vnd.github+json"}})
+ .then(function(r){return r.ok?r.json():Promise.reject()})
+ .then(function(j){
+  var tag=String(j.tag_name||"").replace(/^v/i,"");
+  if(!/^\d+(\.\d+)*$/.test(tag))return;
+  var chips='<span class="chip">نسخهٔ <b>'+fa(tag)+'</b></span>',size="";
+  try{var d=new Date(j.published_at);if(!isNaN(d))chips+='<span class="chip">'+new Intl.DateTimeFormat("fa-IR-u-ca-persian",{day:"numeric",month:"long",year:"numeric"}).format(d)+'</span>'}catch(_){}
+  var a=(j.assets||[]).filter(function(x){return x.name===N+".zip"})[0];
+  if(a&&a.size>0){
+   var kb=a.size/1024;
+   size=kb<1024?fa(Math.max(1,Math.round(kb)))+" کیلوبایت":fa((Math.round(kb/102.4)/10).toString().replace(/\.0$/,""))+" مگابایت";
+   chips+='<span class="chip">'+size+'</span>';
+  }
+  chips+='<span class="chip free">رایگان و متن‌باز</span>';
+  document.getElementById("meta").innerHTML=chips;
+  if(size)document.getElementById("dl-sub").textContent="فایل ZIP برای کروم · "+size;
+ }).catch(function(){});
+})();
+</script>
+</body>
+</html>

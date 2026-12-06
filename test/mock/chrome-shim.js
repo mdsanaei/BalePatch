@@ -27,6 +27,14 @@
   // runtime: messages the background worker would send land in __mockRuntime; tests call __mockRuntimeSend(msg).
   const rt = [];
   window.chrome.runtime = window.chrome.runtime || { onMessage: { addListener: (fn) => rt.push(fn) }, sendMessage: (msg, cb) => { (window.__mockRuntime = window.__mockRuntime || []).push(msg); if (cb) cb({ ok: true }); }, getManifest: () => ({ version: 'mock' }), lastError: null };
+  // ?update=show|hide|null: what the background worker answers the new-version notice (src/features/update/update-notice.js).
+  const updMode = new URLSearchParams(location.search).get('update');
+  if (updMode) {
+    window.__mockSent = []; window.__mockOpened = [];
+    const info = { current: '0.5.0', latest: '0.5.1', page: 'https://mdsanaei.github.io/BalePatch/' };
+    window.chrome.runtime.sendMessage = (msg, cb) => { __mockSent.push(msg.type); cb && cb(msg.type === 'patch-update' ? (updMode === 'show' ? Object.assign({ show: true }, info) : updMode === 'hide' ? Object.assign({ show: false }, info) : undefined) : { ok: true }); };
+    window.open = (...a) => { __mockOpened.push(a); };
+  }
   window.__mockRuntimeSend = (msg) => rt.forEach((fn) => fn(msg, {}, () => {}));
   // ?frame=1 (or inside a frame): the extension frame (file-drag/drag-frame.html) is served as /mock/frame.html, and
   // sendNativeMessage goes to the mock server, which runs the real helper only when started with BP_MOCK_NATIVE=1.

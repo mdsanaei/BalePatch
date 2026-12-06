@@ -30,7 +30,7 @@ Two optional Windows helpers, each installed once for the current user only (no 
 
 ## Privacy
 
-- Runs only on `web.bale.ai`. It makes no network requests, loads no remote code and sends no analytics.
+- Runs only on `web.bale.ai`. Its only network request is a once-a-day check on GitHub for a newer release, which carries no user data. It loads no remote code and sends no analytics.
 - Everything it keeps (recent chats, snippets, favourites, notes, tasks, reminders, colours, finished voice transcripts) stays in this Chrome profile's extension storage and is removed with the extension or from its About window.
 - Permissions: `storage`; `alarms` and `notifications` for reminders; `downloads` and `downloads.ui` to save a file for "copy file" into Downloads\BalePatch; `nativeMessaging` to talk to the two optional local helpers. Host permission is `https://web.bale.ai/*` only.
 - Actions that change your Bale account (pin, mark as unread, undo a forward, and so on) happen only on your own click or key, through the same actions Bale's own menus dispatch.

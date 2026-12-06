@@ -1,0 +1,33 @@
+/* BalePatch new-version notice (update-notice.js). Our own box: reset first so the host page's styles cannot reach it. */
+.bp-update-upd {
+  all: initial;
+  --bg: #fff; --fg: #091e42; --ln: #e1e4ea; --btn: #007c66; --btn-t: #fff;
+  position: fixed; z-index: 2147482800; right: 10px; bottom: 12px; width: min(318px, calc(100vw - 20px)); box-sizing: border-box;
+  display: flex; gap: 10px; align-items: flex-start; direction: rtl; text-align: right;
+  font-family: Vazirmatn, Shabnam, Tahoma, system-ui, sans-serif; font-size: 13px; line-height: 1.7; border-radius: 14px; padding: 10px 12px 10px 10px;
+  background: var(--bg); color: var(--fg); border: 1px solid var(--ln);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .28), 0 1px 3px rgba(0, 0, 0, .2);
+  animation: bp-update-upd-in .18s ease-out;
+}
+.bp-update-upd.bp-update-dark { --bg: #232b36; --fg: #e8eaee; --ln: #3a4452; --btn: #1fcfa8; --btn-t: #042a22; }
+@keyframes bp-update-upd-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .bp-update-upd { animation: none; } }
+.bp-update-upd *, .bp-update-upd *::before, .bp-update-upd *::after { box-sizing: border-box; }
+.bp-update-upd .bp-update-mk { display: block; width: 34px; height: 34px; flex: none; border-radius: 9px; overflow: hidden; }
+.bp-update-upd .bp-update-mk svg { display: block; width: 34px; height: 34px; }
+.bp-update-upd .bp-update-tb { display: block; flex: 1; min-width: 0; }
+.bp-update-upd .bp-update-t1 { display: block; font-weight: 700; font-size: 13.5px; line-height: 1.7; }
+.bp-update-upd .bp-update-t2 { display: block; font-size: 12px; opacity: .72; line-height: 1.7; }
+.bp-update-upd .bp-update-ta { display: flex; gap: 6px; margin-top: 6px; align-items: center; flex-wrap: wrap; }
+.bp-update-upd button { all: unset; box-sizing: border-box; cursor: pointer; font-family: inherit; }
+.bp-update-upd .bp-update-go {
+  display: inline-block; border-radius: 8px; padding: 1px 14px; font-size: 12.5px; font-weight: 700; line-height: 1.9; background: var(--btn); color: var(--btn-t);
+}
+.bp-update-upd .bp-update-go:hover { filter: brightness(1.08); }
+.bp-update-upd .bp-update-later { display: inline-block; padding: 1px 8px; font-size: 12.5px; line-height: 1.9; opacity: .85; border-radius: 6px; }
+.bp-update-upd .bp-update-later:hover { background: rgba(127, 127, 127, .2); opacity: 1; }
+.bp-update-upd .bp-update-x {
+  width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center; flex: none; opacity: .6; margin-top: -2px; margin-inline-end: -4px;
+}
+.bp-update-upd .bp-update-x:hover { background: rgba(127, 127, 127, .2); opacity: 1; }
+.bp-update-upd button:focus-visible { outline: 2px solid var(--btn); outline-offset: 1px; }
