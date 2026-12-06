@@ -1,0 +1,40 @@
+/* «بازگردانی»: normally Bale's own toast is used (undo-main.js). This is the fallback when Bale's toast helper is not
+   found: one quiet line like Bale's snackbar (owner, 2026-12-03: «باید خیلی مینیمالیستی باشه»). */
+.bp-undo-stack {
+  position: fixed; z-index: 2147482990; left: 50%; bottom: 20px; transform: translateX(-50%);
+  display: flex; flex-direction: column-reverse; align-items: center; gap: 6px;
+  width: max-content; max-width: min(460px, calc(100vw - 24px)); pointer-events: none;
+}
+.bp-undo {
+  pointer-events: auto; display: flex; align-items: center; gap: 10px;
+  max-width: 100%; padding: 6px 8px 6px 14px; border-radius: 10px;
+  color: var(--color-neutrals-n-00, #fff); background: var(--color-neutrals-n-400, #3b4350);
+  box-shadow: 0 4px 14px rgba(9, 16, 30, .18);
+  font-size: 13px; line-height: 1.5;
+  animation: bp-undo-in .18s ease-out both;
+}
+.bp-undo.bp-undo-out { animation: bp-undo-out .16s ease-in both; }
+@keyframes bp-undo-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes bp-undo-out { to { opacity: 0; transform: translateY(4px); } }
+.bp-undo-num {
+  flex: none; min-width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, .55); font-size: 11px; font-variant-numeric: tabular-nums;
+}
+.bp-undo-text { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bp-undo-btn {
+  flex: none; padding: 2px 8px; border: 0; border-radius: 6px; cursor: pointer; background: none;
+  font: inherit; font-size: 13px; color: var(--color-primary-p-50, #00b894);
+}
+.bp-undo-btn:hover { background: rgba(255, 255, 255, .08); }
+.bp-undo-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+
+/* A history waiting to be cleared (undo-main.js sets the attribute while that chat is open). */
+html[data-bp-undo-clear] .message-item { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bp-undo, .bp-undo.bp-undo-out { animation: none; }
+}
+
+/* Room under the «بازگردانی» toast (toast-lift.js): the message list's scroller gets bottom padding equal to the
+   toast's overlap, and its scrollTop grows by the same amount, so the last messages sit above the toast. */
+[data-bp-lift] { padding-bottom: var(--bp-lift, 0px) !important; }

@@ -1,0 +1,12 @@
+/* The search result Bale highlights while one moves with ↑/↓ (marked by search-keys-main.js). */
+[data-bp-kbd] {
+  background-color: color-mix(in srgb, var(--color-primary-p-50, #00b894) 16%, transparent) !important;
+  box-shadow: inset 0 0 0 2px var(--color-primary-p-50, #00b894), inset -4px 0 0 var(--color-primary-p-50, #00b894) !important;
+  border-radius: 8px;
+}
+/* The ring again as an outline, which is painted above the row's own children, so it stays visible even if something
+   inside the row has an opaque background (0.4.32 marked an outer div whose inner row turned grey and hid the mark). */
+[data-bp-kbd=""], [data-bp-kbd="list"], [data-bp-kbd="fw"] {
+  outline: 2px solid var(--color-primary-p-50, #00b894) !important;
+  outline-offset: -2px;
+}

@@ -1,0 +1,31 @@
+/* BalePatch — privacy mode (html[data-bp-private]): blur what someone else could read; the hovered thing shows. */
+html[data-bp-private] [aria-label="dialog-item"],
+html[data-bp-private] .message-item,
+html[data-bp-private] [aria-label="ChatAppBar"] img,
+html[data-bp-private] #main-message-input,
+html[data-bp-private] .bp-uf-row,
+html[data-bp-private] .bp-sw .bp-row,
+html[data-bp-private] .bp-note-strip {
+  filter: blur(7px); transition: filter .12s;
+}
+html[data-bp-private] [aria-label="dialog-item"]:hover,
+html[data-bp-private] .message-item:hover,
+html[data-bp-private] [aria-label="ChatAppBar"]:hover img,
+html[data-bp-private] #main-message-input:hover,
+html[data-bp-private] #main-message-input:focus,
+html[data-bp-private] .bp-uf-row:hover,
+html[data-bp-private] .bp-sw .bp-row:hover,
+html[data-bp-private] .bp-sw .bp-row.bp-active,
+html[data-bp-private] .bp-note-strip:hover {
+  filter: none;
+}
+/* The header's text is blurred with a shadow instead of a filter, so our buttons inside the title <p> stay sharp. */
+html[data-bp-private] [aria-label="ChatAppBar"]:not(:hover) p { color: transparent !important; text-shadow: 0 0 9px var(--color-neutrals-n-500, #091e42); transition: text-shadow .12s; }
+
+.bp-private-pill {
+  position: fixed; bottom: 14px; left: 14px; z-index: 2147482999; display: inline-flex; align-items: center; gap: 7px;
+  border: 0; border-radius: 16px; padding: 6px 12px; cursor: pointer; font: inherit; font-size: 12.5px;
+  background: rgba(9, 30, 66, .86); color: #fff; box-shadow: 0 4px 14px rgba(0, 0, 0, .2);
+}
+.bp-private-pill:hover { background: rgba(9, 30, 66, .96); }
+.bp-private-dot { width: 8px; height: 8px; border-radius: 50%; background: #f6c445; }

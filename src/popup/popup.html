@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <title>BalePatch</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">BalePatch <span class="ver" id="ver"></span></div>
+    <label class="switch" title="Alt+W در صفحهٔ بله: گفت‌وگوهای بی‌صدا پنهان">
+      <input type="checkbox" id="work">
+      <span>حالت کار</span>
+    </label>
+    <label class="switch" title="Alt+H در صفحهٔ بله">
+      <input type="checkbox" id="privacy">
+      <span>حالت محرمانه</span>
+    </label>
+  </header>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="snippets" class="on">متن‌های آماده</button>
+    <button role="tab" data-tab="favorites">برگزیده‌ها</button>
+    <button role="tab" data-tab="tasks">کارها</button>
+    <button role="tab" data-tab="reminders">یادآوری‌ها</button>
+    <button role="tab" data-tab="notes">یادداشت‌ها</button>
+    <button role="tab" data-tab="keys">تنظیمات و میان‌برها</button>
+  </nav>
+  <main id="panel"></main>
+  <footer class="foot">همهٔ این داده‌ها فقط در همین مرورگر است و جایی فرستاده نمی‌شود.</footer>
+  <script src="../features/recent-chats/history.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

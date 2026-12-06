@@ -1,0 +1,16 @@
+/* BalePatch — the Shamsi/Gregorian date picker (datepicker.js), used in the tasks form and the reminder picker. */
+.bp-dp { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.bp-dp-sel, .bp-dp-time {
+  border: 1px solid var(--bp-line); background: var(--bp-bg); color: var(--bp-text); border-radius: 8px;
+  padding: 5px 6px; font: inherit; font-size: 13px; height: 32px; box-sizing: border-box;
+}
+.bp-dp-sel:focus, .bp-dp-time:focus { outline: none; border-color: var(--bp-primary); }
+.bp-dp-mon { min-width: 92px; }
+.bp-dp-time { direction: ltr; width: 120px; }
+.bp-dp-switch { display: inline-flex; border: 1px solid var(--bp-line); border-radius: 8px; overflow: hidden; margin-inline-start: auto; }
+.bp-dp-cal { border: 0; background: transparent; color: var(--bp-sub); font: inherit; font-size: 12px; padding: 5px 9px; cursor: pointer; }
+.bp-dp-cal + .bp-dp-cal { border-inline-start: 1px solid var(--bp-line); }
+.bp-dp-cal:hover { background: var(--bp-soft); }
+.bp-dp-cal.bp-on { background: color-mix(in srgb, var(--bp-primary) 14%, transparent); color: var(--bp-primary); font-weight: 600; }
+.bp-rem-row:has(.bp-dp) { flex-wrap: wrap; }
+.bp-rem-row .bp-dp { flex: 1; min-width: 0; }

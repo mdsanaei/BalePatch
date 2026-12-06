@@ -1,0 +1,15 @@
+/* The time bar of Bale's video player (video-seek.js): a pointer cursor, and while the pointer is over it a time tip
+   and a thin mark where a click would move the video. Bale's track div is already position:relative. */
+[data-sentry-component="VideoControlFC"] [role="slider"] { cursor: pointer; }
+[data-bp-vs] { cursor: pointer; }
+.bp-vs-mark {
+  position: absolute; top: 50%; left: 0; width: 2px; height: 12px; border-radius: 1px;
+  transform: translate(-50%, -50%); background: rgba(255, 255, 255, .85);
+  box-shadow: 0 0 2px rgba(0, 0, 0, .6); pointer-events: none; z-index: 2;
+}
+.bp-vs-tip {
+  position: absolute; bottom: calc(50% + 10px); left: 0; transform: translateX(-50%);
+  background: rgba(9, 30, 66, .9); color: #fff; font: 600 11px/1.6 Tahoma, sans-serif; white-space: nowrap;
+  padding: 1px 7px; border-radius: 6px; pointer-events: none; direction: ltr; z-index: 3;
+}
+.bp-vs-drag .bp-vs-mark { background: var(--color-primary-p-50, #00b894); width: 3px; height: 14px; }

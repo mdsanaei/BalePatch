@@ -1,0 +1,1351 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Mock Bale (BalePatch test)</title>
+<style>
+  /* Bale's global rules (index bundle): no text selection on the page and no native image drag; its photo bubble's img sets user-drag back to auto (Chat chunk, .G_EJCI). */
+  html, body { -webkit-user-select:none; user-select:none; } img { -webkit-user-drag:none; } .MockPhoto img { -webkit-user-drag:auto; cursor:pointer; }
+  :root {
+    --color-neutrals-n-00:#fcfdfd; --color-neutrals-n-20:#f4f5f7; --color-neutrals-n-30:#ebecf0;
+    --color-neutrals-n-300:#5e6c84; --color-neutrals-n-500:#091e42; --color-primary-p-50:#00b894;
+  }
+  :root[data-theme="dark"] {
+    --color-neutrals-n-00:#17212b; --color-neutrals-n-20:#202b36; --color-neutrals-n-30:#2b3743;
+    --color-neutrals-n-300:#8b98a5; --color-neutrals-n-500:#e9edf1; --color-primary-p-50:#00c19b;
+  }
+  body { margin:0; font-family: Tahoma, sans-serif; background:var(--color-neutrals-n-00); color:var(--color-neutrals-n-500); height:100vh; display:flex; }
+  /* left navigation rail, like Bale's NavigationFC (in RTL it sits at the far left, after the sidebar) */
+  [data-sentry-component="NavigationFC"] { width:72px; border-right:1px solid var(--color-neutrals-n-30); order:3; background:var(--color-neutrals-n-00); }
+  .ItemsWrapper { display:flex; flex-direction:column; align-items:center; padding-top:8px; }
+  .NavItem { position:relative; width:64px; padding:8px 0; display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer; border-radius:12px; }
+  .NavItem:hover { background:var(--color-neutrals-n-20); }
+  /* like the owner's rail (2026-11-16): the icon sits in a taller pill box, so a label is far from its icon */
+  .NavItem .IconWrapper { position:relative; width:56px; height:36px; display:flex; align-items:center; justify-content:center; border-radius:16px; margin-bottom:6px; }
+  .NavItem .Badge { position:absolute; top:-6px; left:-10px; background:#e53935; color:#fff; font-size:10px; border-radius:9px; padding:1px 5px; }
+  .NavItem .Title { font-size:11px; color:var(--color-neutrals-n-300); }
+  .NavItem.active .Title { color:var(--color-primary-p-50); font-weight:bold; }
+  .NavItem.active svg { --bi-color: var(--color-primary-p-50); }
+  .NavItem svg { --bi-color: var(--color-neutrals-n-300); }
+  #sidebar { width:340px; border-left:1px solid var(--color-neutrals-n-30); display:flex; flex-direction:column; order:1; }
+  [data-sidebar-search-bar] { padding:10px; }
+  [data-sidebar-search-bar] input { width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; border:1px solid var(--color-neutrals-n-30); background:var(--color-neutrals-n-00); color:inherit; font:inherit; }
+  #panel { overflow:auto; flex:1; }
+  #tabs { display:flex; gap:4px; padding:0 10px 6px; border-bottom:1px solid var(--color-neutrals-n-30); }
+  #tabs [data-testid="dialog-tab"] { padding:5px 10px; border-radius:14px; cursor:pointer; font-size:13px; color:var(--color-neutrals-n-300); }
+  #tabs [data-testid="dialog-tab"].TabActive { background:var(--color-primary-p-50); color:#fff; }
+  .item { padding:14px 16px; border-bottom:1px solid var(--color-neutrals-n-30); cursor:pointer; user-select:none; }
+  .item:hover { background:var(--color-neutrals-n-20); }
+  .item .count { float:left; background:var(--color-primary-p-50); color:#fff; font-size:11px; border-radius:10px; padding:1px 7px; }
+  .item.marked::after { content:' ●'; color:var(--color-primary-p-50); }
+  [aria-label="message-menu"] { position:fixed; z-index:50; background:var(--color-neutrals-n-00); border-radius:12px; box-shadow:0 6px 24px rgba(0,0,0,.2); }
+  [aria-label="message-menu"] [role="menu"] { min-width:190px; }
+  [aria-label="message-menu"] .MenuWrapper { overflow:hidden; padding:4px 0; }
+  [aria-label="message-menu"] .MenuItem_x7Kq2 { display:flex; align-items:center; gap:10px; padding:8px 14px; cursor:pointer; }
+  [aria-label="message-menu"] .MenuItem_x7Kq2:hover { background:var(--color-neutrals-n-20); }
+  [aria-label="message-menu"] bdi { font-size:14px; }
+  [aria-label="message-menu"] .ReactionsBar { display:flex; gap:6px; padding:8px 12px; border-bottom:1px solid var(--color-neutrals-n-20); }
+  #main { flex:1; display:flex; flex-direction:column; order:2; min-width:0; }
+  [aria-label="ChatAppBar"] { display:flex; align-items:center; gap:12px; padding:8px 16px; border-bottom:1px solid var(--color-neutrals-n-30); min-height:60px; }
+  [aria-label="ChatAppBar"] img { width:44px; height:44px; border-radius:50%; }
+  [aria-label="ChatAppBar"] p { margin:0; }
+  .AppbarBase_x1 { flex:1; display:flex; align-items:center; gap:12px; min-width:0; }
+  .ButtonsWrapper_x1 { display:flex; align-items:center; gap:4px; }
+  .IconButton_i87F6S { width:40px; height:40px; border:0; border-radius:50%; background:transparent; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
+  .IconButton_i87F6S:hover { background:var(--color-neutrals-n-20); }
+  .caption { font-size:12px; opacity:.7; }
+  .selbtn { margin-inline-start:auto; font:inherit; }
+  #empty { margin:auto; opacity:.6; }
+  #msgs { flex:1; overflow-y:auto; padding:10px 0; }
+  .Wqgb2D { justify-content:center; margin:.5rem 0; display:flex; }
+  .Wqgb2D[hidden] { display:none; }
+  .Fk2R8K { color:#fff; background-color:rgba(0,0,0,.24); border-radius:3rem; margin:0; padding:5px 13px; font-size:13px; font-weight:500; line-height:22px; }
+  .PfxzT2 { z-index:3; pointer-events:none; opacity:0; transition:opacity .2s; position:absolute; inset-inline-end:50%; transform:translateX(-50%); }
+  .PfxzT2.jmuYGd { opacity:1; cursor:pointer; pointer-events:auto; }
+  .message-item { display:flex; align-items:center; gap:10px; padding:3px 14px; }
+  .message-item[hidden] { display:none; }
+  .message-item > [role="checkbox"] { width:20px; height:20px; border-radius:50%; border:2px solid var(--color-neutrals-n-300); flex:none; display:none; align-items:center; justify-content:center; cursor:pointer; }
+  .selecting .message-item > [role="checkbox"] { display:flex; }
+  .message-item > [role="checkbox"]:not(:empty) { background:var(--color-primary-p-50); border-color:var(--color-primary-p-50); }
+  .message-item.highlighted { background: rgba(0,184,148,.06); } /* Bale's own faint colour */
+  .message-block { background:var(--color-neutrals-n-20); padding:8px 12px; border-radius:12px; max-width:70%; }
+  .message-item.isOut { flex-direction:row; }
+  .message-item.isOut .message-block { background:#dcf8ec; color:#091e42; margin-inline-start:auto; }
+  [data-sentry-component="SelectedModeBarFC"] { padding:10px 16px; border-top:1px solid var(--color-neutrals-n-30); display:flex; gap:12px; align-items:center; }
+  #composer { border-top:1px solid var(--color-neutrals-n-30); padding:10px 14px; }
+  #main-message-input, #editable-message-text { min-height:22px; max-height:200px; overflow:auto; white-space:pre-wrap; padding:10px 12px; border-radius:10px; background:var(--color-neutrals-n-20); outline:none; }
+</style>
+<link rel="stylesheet" href="/ext/src/core/core.css">
+<link rel="stylesheet" href="/ext/src/core/datepicker.css">
+<link rel="stylesheet" href="/ext/src/features/recent-chats/recent-chats.css">
+<link rel="stylesheet" href="/ext/src/features/messages/messages.css">
+<link rel="stylesheet" href="/ext/src/features/peek/peek.css">
+<link rel="stylesheet" href="/ext/src/features/unread-here/unread-here.css">
+<link rel="stylesheet" href="/ext/src/features/unread-filter/unread-filter.css">
+<link rel="stylesheet" href="/ext/src/features/snippets/snippets.css">
+<link rel="stylesheet" href="/ext/src/features/favorites/favorites.css">
+<link rel="stylesheet" href="/ext/src/features/notes/notes.css">
+<link rel="stylesheet" href="/ext/src/features/chat-colors/chat-colors.css">
+<link rel="stylesheet" href="/ext/src/features/search-keys/search-keys.css">
+<link rel="stylesheet" href="/ext/src/features/keys/keys.css">
+<link rel="stylesheet" href="/ext/src/features/copy-text/copy-text.css">
+<link rel="stylesheet" href="/ext/src/features/privacy/privacy.css">
+<link rel="stylesheet" href="/ext/src/features/reminders/reminders.css">
+<link rel="stylesheet" href="/ext/src/features/tasks/tasks.css">
+<link rel="stylesheet" href="/ext/src/features/about/about.css">
+<link rel="stylesheet" href="/ext/src/features/full-date/full-date.css">
+<link rel="stylesheet" href="/ext/src/features/caption/caption.css">
+<link rel="stylesheet" href="/ext/src/features/audio-bar/audio-bar.css">
+<link rel="stylesheet" href="/ext/src/features/video-seek/video-seek.css">
+<link rel="stylesheet" href="/ext/src/features/undo/undo.css">
+<link rel="stylesheet" href="/ext/src/features/emoji-keys/emoji-keys.css">
+<link rel="stylesheet" href="/ext/src/features/date-jump/date-jump.css">
+<link rel="stylesheet" href="/ext/src/features/voice-text/voice-text.css">
+<!-- As on Bale: list-filter-main.js runs at document_start, before any page script; a chunk arrives before the runtime
+     (React) and one after it (the chat list). -->
+<script src="/ext/src/features/list-filter/list-filter-main.js"></script>
+<script src="/mock/vendor/react-chunk.js"></script>
+</head>
+<body>
+<div id="root" style="display:flex;flex:1">
+  <div data-sentry-component="NavigationFC"><div class="ItemsWrapper"></div></div>
+  <aside id="sidebar">
+    <div data-sidebar-search-bar="true"><input data-testid="top-bar-search-bar" id="search" placeholder="جستجوی کانال، گروه و پیام..."></div>
+    <div aria-label="dialog-tab-list" id="tabs"></div>
+    <div id="panel" data-virtuoso-scroller="true"></div>
+  </aside>
+  <main id="main"></main>
+</div>
+<script>
+  if (new URLSearchParams(location.search).get('theme') === 'dark' || localStorage.getItem('mock-theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+
+  const CHATS = [
+    { uid: '1001', name: 'علی رضایی', color: '#e17076' },
+    { uid: '4294968298', name: 'گروه کتاب‌خوانی 📚', color: '#7bc862' },
+    { uid: '4294968299', name: 'کانال اخبار فناوری', color: '#65aadd' },
+    { uid: '1004', name: 'مریم احمدی', color: '#a695e7' },
+    { uid: '1005', name: 'بازوی هواشناسی', color: '#faa774', noAvatar: true },
+    { uid: '1006', name: 'سارا محمدی', color: '#ee7aae' },
+    { uid: '1007', name: 'Project Team', color: '#6ec9cb' },
+    { uid: '1008', name: 'پیام‌های ذخیره‌شده', color: '#5e9cec' },
+  ];
+  // The last message of each chat, kept on the dialog in the store as on Bale. A row's last-message line carries Bale's
+  // cut preview as its title (DialogItem: more than 100 characters → the first 100 and "..."; a caption follows an icon).
+  const LONG = 'سلام، گزارش جلسهٔ امروز را فرستادم. لطفاً بخش بودجه را پیش از پنج‌شنبه بخوانید، چون باید دربارهٔ سه گزینهٔ پیشنهادی تصمیم بگیریم. ';
+  const LAST = {
+    '1001': { textMessage: { text: LONG.repeat(6) + 'پایان.' } },
+    '4294968299': { documentMessage: { mimeType: 'image/jpeg', ext: { photo: {} }, caption: { text: 'تصویر تازه از نمایشگاه فناوری امسال؛ ' + LONG.repeat(3) } } },
+    '1004': { textMessage: { text: 'باشه، فردا می‌بینمت.' } },
+  };
+  const previewOf = (m) => (!m ? '' : m.textMessage ? m.textMessage.text : m.documentMessage ? '🖼 ' + ((m.documentMessage.caption && m.documentMessage.caption.text) || 'عکس') : '');
+  const cutPreview = (t) => (t && t.length > 100 ? t.slice(0, 100) + '...' : t);
+  window.__mockPreview = (uid) => previewOf(LAST[uid]);
+  const unread = new Map([['1001', 2], ['4294968299', 14], ['1004', 5]]); // unread counter per chat, as this browser shows it
+  const marked = new Set(); // chats marked as unread
+  function avatarUrl(c) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 120;
+    const g = cv.getContext('2d'); g.fillStyle = c.color; g.fillRect(0, 0, 120, 120);
+    g.fillStyle = '#fff'; g.font = 'bold 54px Tahoma'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(c.name.trim()[0], 60, 64); return cv.toDataURL('image/png');
+  }
+  CHATS.forEach((c) => { c.avatar = c.noAvatar ? null : avatarUrl(c); });
+
+  // ---- fake client object, reachable the way Bale's is: #root's React fiber → context value { webSdk } ----
+  window.__mockServerMsgs = {}; // messages the mock's "server" holds per chat ("type:id"), for forwards and their undo
+  window.__mockReads = [];       // read receipts that "reached the server"
+  window.__mockActions = [];     // redux actions dispatched by anyone
+  // A tiny stand-in for rxjs: Observable(subscribe) with pipe() and subscribe().
+  class Obs { constructor(fn) { this._fn = fn; } pipe() { return this; } subscribe(o) { const sub = { next: (o && o.next) || (() => {}), complete: (o && o.complete) || (() => {}) }; this._fn(sub); return { unsubscribe() {} }; } }
+  class Behavior extends Obs { constructor(v) { super((s) => { s.next(this.value); }); this.value = v; } }
+  const EMPTY = new Obs((s) => s.complete());
+  const webSdk = { core: {
+    presence: { isAppVisible: new Behavior(true) },
+    // core.messaging.deleteMessages(peer, rids, dates, justMine) as Bale's SDK (an Observable); calls land in __mockSdkDeletes.
+    messaging: {
+      deleteMessages(peer, rids, dates, justMine) { return new Obs((s) => { window.__mockSdkDeletes = (window.__mockSdkDeletes || []).concat([{ peer, rids, dates, justMine }]); const k = peer.type + ':' + peer.id; window.__mockServerMsgs[k] = (window.__mockServerMsgs[k] || []).filter((m) => !rids.map(String).includes(String(m.rid))); s.next({}); s.complete(); }); },
+      // Bale's send calls as its forward epic uses them (MainRoutes `hc`): forwardMessages(peer, exPeer, msgs, groupedId),
+      // sendDocumentMessage(peer, mc), sendMultiMediaMessage(exPeer, msgs, peer, groupedId). The copies land in
+      // __mockServerMsgs["type:id"] as Pending (0), and 300 ms later the "server" gives each its own date and state Sent
+      // (2). getHistoryMessage(peer, rid) answers from there; updateMessage(peer, mc) lands in __mockSdkUpdates.
+      forwardMessages(peer, exPeer, msgs) { return this.__send(peer, msgs); },
+      sendDocumentMessage(peer, mc) { return this.__send(peer, [mc]); },
+      sendMultiMediaMessage(exPeer, msgs, peer) { return this.__send(peer, msgs); },
+      __send(peer, msgs) {
+        return new Obs((s) => {
+          const k = peer.type + ':' + peer.id;
+          const list = window.__mockServerMsgs[k] = window.__mockServerMsgs[k] || [];
+          const mine = msgs.map((m) => ({ rid: m.rid, date: m.date || Date.now(), state: 0 }));
+          list.push(...mine);
+          setTimeout(() => { mine.forEach((m, i) => { m.date = Date.now() + i; m.state = 2; }); s.next({}); s.complete(); }, 300);
+        });
+      },
+      getHistoryMessage(peer, rid) { return new Obs((s) => { const m = (window.__mockServerMsgs[peer.type + ':' + peer.id] || []).find((x) => String(x.rid) === String(rid)); s.next(m ? { ...m } : undefined); s.complete(); }); },
+      updateMessage(peer, mc) { return new Obs((s) => { window.__mockSdkUpdates = (window.__mockSdkUpdates || []).concat([{ peer, mc }]); s.next({}); s.complete(); }); },
+      // core.messaging.loadHistory(peer, date, mode, limit) as Bale's SDK: an Observable of message containers with a
+      // `date` in ms, from the server. Here the server's history is every drawn message (hidden ones too) plus one
+      // message every 9 days over the past 14 months (never drawn), so months Bale has not loaded still have days.
+      // FORWARD (1) = after `date`, ascending; BACKWARD (2) = before it. Calls land in __mockLoadHistory; 80 ms each.
+      loadHistory(peer, date, mode, limit) {
+        return new Obs((s) => {
+          window.__mockLoadHistory = (window.__mockLoadHistory || []).concat([{ id: peer && peer.id, date, mode, limit }]);
+          const drawn = Array.from(document.querySelectorAll('#msgs .message-item[data-date]')).map((m) => Number(m.dataset.date));
+          const extra = [];
+          const day = 86400000, now = Date.now();
+          for (let t = now - 14 * 30 * day + (Number(peer && peer.id) % 7) * day; t < now - 20 * day; t += 9 * day) extra.push(t);
+          const all = [...new Set(drawn.concat(extra))].sort((a, b) => a - b);
+          const n = limit || 40;
+          const out = mode === 2 ? all.filter((t) => t < date).slice(-n) : all.filter((t) => t >= date).slice(0, n);
+          setTimeout(() => { s.next(out.map((t, i) => ({ rid: 'h' + t + i, date: t }))); s.complete(); }, 80);
+        });
+      },
+    },
+    dialogs: {
+      readMessages(peer, date) { return this.api.messageRead(peer, date); },
+      readMentions() {},
+      // Bale lowers this browser's counter separately; count <= 0 changes nothing.
+      readMessagesLocal(peer, date, count) { if (count <= 0) return EMPTY; unread.delete(String(Number(peer.id) + (peer.type === 2 ? 4294967296 : 0))); renderPanel(); return EMPTY; },
+      api: {
+        markDialogsAsRead(peers) { return new Obs((s) => { peers.forEach((p) => { window.__mockReads.push('markRead:' + p.id); marked.delete(String(Number(p.id) + (Number(p.type) === 2 ? 4294967296 : 0))); }); renderPanel(); s.next({}); s.complete(); }); },
+        messageRead(peer) { window.__mockReads.push(String(peer.id)); return Promise.resolve(); },
+        messageReceived() { return Promise.resolve(); },
+        readMention(peer) { window.__mockReads.push('mention:' + peer.id); return Promise.resolve(); },
+        messageReactionsRead(peer) { window.__mockReads.push('reaction:' + peer.id); return Promise.resolve(); },
+      },
+    },
+  } };
+  document.getElementById('root').__reactContainer$mock = { child: { memoizedProps: {}, child: { memoizedProps: { value: { webSdk } }, child: null } } };
+  // A redux-like store behind a react-redux <Provider store>, handling the two actions BalePatch dispatches.
+  // State shaped like Bale's (2026-11-15): dialogsStore.fullDialogs.dialogs (Map), users.users, groups.groups, settings.
+  // Chats 1002 and 1003 are groups/channels (type 2); 1003 is muted. As on Bale, a group's address uid is its peer id
+  // + 2^32 (module 34646 `LP`), so they appear below as 4294968298 and 4294968299.
+  const GROUPS = new Set(['4294968298', '4294968299']);
+  const muted = new Set(['4294968299', '1005']); // the channel and the bot (0.4.21: work mode hides both)
+  // Bale's dialog exInfo.exPeerType (1 private, 2 group, 3 channel, 4 bot): what its reserved type folders filter on.
+  const EXTYPE = { '4294968298': 2, '4294968299': 3, '1005': 4 };
+  // Folders as in state.folders.folders: 11 is the archive (its chats leave every reserved folder), 100 a folder of the
+  // user's own. The tabs above the list show «همه» (0), «گروه‌ها» (2) and that folder; ?folder=<id> opens one.
+  const FOLDERS = [{ id: 11, name: '', peers: [{ type: 1, id: 1007 }], isReserved: true }, { id: 100, name: 'کار', peers: [{ type: 1, id: 1001 }, { type: 2, id: 1002 }, { type: 1, id: 1005 }, { type: 1, id: 1006 }] }];
+  const TABS = [{ id: 0, name: 'همه' }, { id: 2, name: 'گروه‌ها' }, { id: 100, name: 'کار' }];
+  let folderNow = Number(new URLSearchParams(location.search).get('folder') || 0);
+  const archivedUids = () => new Set(FOLDERS.find((f) => f.id === 11).peers.map((p) => String(p.id + (p.type === 2 ? 4294967296 : 0))));
+  // Bale's list rule (MainRoutes selector `et`): type folders by exPeerType, others by their peers, archive out of id < 100.
+  function inFolder(uid) {
+    if (folderNow < 100 && archivedUids().has(uid)) return false;
+    if (folderNow === 0) return true;
+    if (folderNow >= 1 && folderNow <= 4) return (EXTYPE[uid] || 1) === folderNow;
+    const f = FOLDERS.find((x) => x.id === folderNow);
+    return !!f && f.peers.some((p) => String(p.id + (p.type === 2 ? 4294967296 : 0)) === uid);
+  }
+  window.__mockFolder = (id) => { folderNow = Number(id); renderTabs(); renderPanel(); };
+  function renderTabs() {
+    const box = document.getElementById('tabs');
+    box.replaceChildren(...TABS.map((t) => {
+      const el = document.createElement('div');
+      el.setAttribute('data-testid', 'dialog-tab'); el.id = String(t.id);
+      el.className = 'Tab' + (t.id === folderNow ? ' TabActive' : '');
+      el.textContent = t.name;
+      el.onclick = () => window.__mockFolder(t.id);
+      return el;
+    }));
+  }
+  const peerOf = (uid) => { const n = Number(uid); return n >= 4294967296 ? { type: 2, id: n - 4294967296 } : { type: 1, id: n }; };
+  let state = null;
+  const storeListeners = [];
+  // Pinned chats of the «all» list (folder 0), bare peer ids in the server's order. 1008 is the owner's own chat
+  // («فضای شخصی», auth.myId below).
+  const pinned0 = [1006, 1004, 1002];
+  window.__mockPins = [];
+  // Bale's audio player state (state.audioPlayer: currentId, audioInfos[id].audio {currentTime ms, duration ms},
+  // playBackSpeed). Bale's own speed button cycles 0.5 → 1 → 1.5 → 2.
+  const audioPlayer = { currentId: 'v1', playBackSpeed: 1, audioInfos: { v1: { audio: { currentTime: 0, duration: 42000 } } } };
+  window.__mockAudioPlayer = audioPlayer;
+  // Bale's dialog click counts (IndexedDB `dialog_click`, +1 per click on a row, never decaying) and the copy the
+  // `Dialogs/GetDialogClicks` epic puts in fullDialogs.dialogClicks when the search results mount. Here the newest chat
+  // (مریم احمدی, index 3) has been clicked once and an older one (سارا محمدی, index 5) ten times, as in the owner's case.
+  window.__mockClickDb = window.__mockClickDb || { '1004': 1, '1006': 10, '1001': 4 };
+  let dialogClicksNow = [];
+  window.__mockClickLoads = 0;
+  // Bale's SpeechTranscript slice (MainRoutes module 91654): transcripts Map `${peer.id}_${rid}` → {text, loading,
+  // isTranscriptMode, error}; the voice bubble shows `text` instead of its caption while isTranscriptMode is true.
+  const speechMap = new Map();
+  window.__mockSpeech = speechMap;
+  window.__mockDrawVoices = () => document.querySelectorAll('.MockVoice').forEach((v) => {
+    const e = speechMap.get(v.dataset.id); const cap = v.querySelector('.MockVoiceCaption');
+    const t = e && e.loading ? 'درحال تبدیل صوت به متن ...' : (e && e.isTranscriptMode ? e.text || '' : '');
+    if (cap.textContent !== t) cap.textContent = t;
+  });
+  function buildState() {
+    const dialogs = new Map(), users = new Map(), groups = new Map(), settings = {};
+    CHATS.forEach((c, i) => {
+      dialogs.set(peerOf(c.uid).id, { peer: peerOf(c.uid), exInfo: { exPeerType: EXTYPE[c.uid] || 1 }, unreadCount: unread.get(c.uid) || 0, markedAsUnread: marked.has(c.uid), date: Date.now() - i * 3600e3, message: LAST[c.uid] });
+      if (GROUPS.has(c.uid)) groups.set(peerOf(c.uid).id, { title: c.name }); else users.set(peerOf(c.uid).id, { name: c.name });
+      settings[`category.all.notification.chat.${GROUPS.has(c.uid) ? 'GROUP_' : 'PRIVATE_'}${peerOf(c.uid).id}.enabled`] = !muted.has(c.uid);
+    });
+    users.set(1, { name: 'خودم' });
+    settings['app.web.send_message_keys'] = window.__mockSendKeys || 'CtrlEnter';
+    const uid = location.pathname === '/chat' ? new URLSearchParams(location.search).get('uid') : null;
+    const dialogsShort = new Map(Array.from(dialogs.values()).map((d) => [d.peer.id, { peer: d.peer, date: d.date }]));
+    state = { dialogsStore: { shortDialogs: { dialogsShort }, fullDialogs: { dialogClicks: dialogClicksNow, dialogs, currentPeer: uid ? peerOf(uid) : null, hiddenDialogs: new Set(), pinnedDialogs: new Map([[0, new Set(pinned0)]]), currentCategory: { type: 'folder', id: folderNow } } }, users: { users }, groups: { groups }, settings: { settings }, folders: { folders: FOLDERS }, auth: { auth: { myId: 1008 } }, histories: { histories: window.__mockHistories || new Map() }, audioPlayer, speechTranscript: { transcripts: speechMap }, input: window.__mockInput || (window.__mockInput = { text: '', inputType: 'HTML', editMessage: undefined, keyboardType: 'Text' }) };
+    storeListeners.forEach((l) => l());
+  }
+  window.__mockStateChanged = buildState;
+  // ?prio=1: like Bale with its "ActionsPriority" flag (index bundle store setup: middleware `M` hands every action to a
+  // scheduler, R.g.schedule, which runs it later), an action is applied a frame after dispatch, and, as in redux, every
+  // applied action notifies the subscribers. 0.4.42's search order looped there and froze the page.
+  const PRIO_Q = new URLSearchParams(location.search).get('prio');
+  const PRIO = PRIO_Q === '1' || PRIO_Q === '2';
+  const PRIO_ALL = PRIO_Q === '2'; // ?prio=2: High is queued too (a scheduler that ignored it), to test the other guards
+  window.__mockSetClicks = 0;
+  window.__mockEdit = (on) => { window.__mockInput = window.__mockInput || { text: '', inputType: 'HTML', editMessage: undefined, keyboardType: 'Text' }; window.__mockInput.editMessage = on ? { rid: 1 } : undefined; };
+  // Bale's store changes many times a second (presence, typing, reads); in ?prio=1 a tick stands for that.
+  if (PRIO) setInterval(() => store.dispatch({ type: 'Mock/tick', meta: { '@@priority': 2 } }), 50);
+  const store = { getState: () => { if (!state) buildState(); return state; }, subscribe(l) { storeListeners.push(l); return () => {}; }, dispatch(a) {
+    // Bale's scheduler (index module 45416) runs High (meta['@@priority'] 2) at once, the rest from an idle callback.
+    if (PRIO && !a.__now && !(a.meta && a.meta['@@priority'] === 2 && (!PRIO_ALL || a.type === 'Mock/tick'))) { setTimeout(() => store.dispatch({ ...a, __now: true }), 150); return a; }
+    if (a.type === 'DialogsSlice/setDialogClicks') window.__mockSetClicks += 1;
+    window.__mockActions.push(a.type);
+    if (PRIO) setTimeout(() => storeListeners.forEach((l) => l()), 0);
+    if (a.type === 'SpeechTranscript/setTranscriptText') { const e = speechMap.get(a.payload.id); if (e) { e.text = a.payload.text; e.loading = false; } else speechMap.set(a.payload.id, { text: a.payload.text, loading: false }); window.__mockDrawVoices(); }
+    if (a.type === 'SpeechTranscript/setIsTranscriptMode') { const e = speechMap.get(a.payload.id); if (e) e.isTranscriptMode = a.payload.isTranscriptMode; window.__mockDrawVoices(); }
+    if (a.type === 'Dialogs/MarkedDialogAsUnRead') { a.payload.peers.forEach((p) => marked.add(String(Number(p.id) + (Number(p.type) === 2 ? 4294967296 : 0)))); renderPanel(); }
+    if (a.type === 'History/GoToDate') goToDate(a.payload.date);
+    if (a.type === 'Messages/ForwardMessage') {
+      window.__mockForwarded = (window.__mockForwarded || []).concat([a.payload]);
+      // Bale's forward epic: loads the groups first, then one send call per destination with new client-made rids.
+      setTimeout(() => a.payload.destPeer.forEach((d, j) => webSdk.core.messaging.forwardMessages(d, d.type, a.payload.messages.map((m, i) => ({ ...m, rid: 'fw' + Date.now() + '-' + j + '-' + i }))).subscribe({})), 120);
+      // ...and once every send is done, its own toast through the helper (forward.success.*), with a tick icon.
+      setTimeout(() => {
+        const dest = a.payload.destPeer, one = a.payload.messages.length === 1, unit = 'پیام';
+        const me = dest.length === 1 && Number(dest[0].id) === 1008;
+        const title = dest.length === 1 ? ((((state.users || {}).users || new Map()).get(Number(dest[0].id)) || {}).name || 'گفت‌وگو') : '';
+        const text = me ? unit + (one ? '' : '‌ها') + ' به فضای شخصی بازارسال شد.' : dest.length === 1 ? unit + (one ? '' : '‌ها') + ' به ' + title + ' بازارسال شد.' : unit + (one ? '' : '‌ها') + ' به ' + dest.length + ' گفتگو بازارسال شد.';
+        try { window.__mockRequire('mock-toast').P(text, { icon: function TickIcon() { return null; } }); } catch (e) { console.warn('mock toast', e); }
+      }, 700);
+    }
+    if (a.type === 'Users/Unblock') window.__mockUnblocked = (window.__mockUnblocked || []).concat([a.payload.id]);
+    if (a.type === 'Groups/AddMembers') window.__mockAdded = (window.__mockAdded || []).concat([a.payload]);
+    // The five actions undo also holds (MainRoutes epics): what the server would do, drawn on the page.
+    if (a.type === 'Dialogs/Delete') { window.__mockLeft = (window.__mockLeft || []).concat([a.payload.id]); const uid = String(Number(a.payload.id) + (Number(a.payload.type) === 2 ? 4294967296 : 0)); document.querySelectorAll(`[data-uid="${uid}"]`).forEach((r) => { if (r.matches('[aria-label="dialog-item"]')) r.remove(); }); }
+    if (a.type === 'Dialogs/Clear') { window.__mockCleared = (window.__mockCleared || []).concat([a.payload.id]); document.querySelectorAll('#msgs .message-item').forEach((m) => m.remove()); }
+    if (a.type === 'Users/Block') window.__mockBlocked = (window.__mockBlocked || []).concat([a.payload.peer.id]);
+    if (a.type === 'Groups/KickUserAction') window.__mockKicked = (window.__mockKicked || []).concat([a.payload]);
+    if (a.type === 'Messages/EditMessage') { window.__mockEdited = (window.__mockEdited || []).concat([a.payload.text]); const m = document.querySelector(`.message-item[data-n="${a.payload.messageContainer.rid}"] .message-block`); if (m) m.textContent = a.payload.text; }
+    if (a.type === 'Messages/DeleteMessage') setTimeout(() => a.payload.ids.forEach((x) => { const m = document.querySelector(`.message-item[data-date="${x.date}"]`); if (m) m.remove(); window.__mockDeleted.push(x.date); }), 200);
+    if (a.type === 'DialogsSlice/setDialogClicks') {
+      dialogClicksNow = a.payload;
+      state = { ...state, dialogsStore: { ...state.dialogsStore, fullDialogs: { ...state.dialogsStore.fullDialogs, dialogClicks: a.payload } } };
+      storeListeners.forEach((l) => l());
+      if (searching) setTimeout(renderPanel, 0);
+    }
+    if (a.type === 'Dialogs/GetDialogClicks') setTimeout(() => { window.__mockClickLoads += 1; store.dispatch({ type: 'DialogsSlice/setDialogClicks', payload: Object.entries(window.__mockClickDb).map(([id, value]) => ({ id: Number(id), value })) }); }, 30);
+    // Bale's epic (MainRoutes): the open peer's first messages from the server (here: the hidden older ones shown), then
+    // the first one targeted. A short delay stands in for the request.
+    if (a.type === 'History/GotoFirstMessage') setTimeout(() => {
+      const msgs = document.getElementById('msgs'); if (!msgs) return;
+      msgs.querySelectorAll('.message-item[hidden], [data-mock-divider][hidden]').forEach((m) => { m.hidden = false; });
+      msgs.scrollTop = 0;
+      window.__mockFirstJumps = (window.__mockFirstJumps || 0) + 1;
+    }, 300);
+    // AudioPlayerContext.tsx: changePlaybackSpeed dispatches setPlayBackSpeed; an effect then sets the element's rate.
+    if (a.type === 'audioPlayer/setPlayBackSpeed') { audioPlayer.playBackSpeed = a.payload; if (window.__mockAudioEl && Number(a.payload) !== window.__mockAudioEl.playbackRate) window.__mockAudioEl.playbackRate = a.payload; if (window.__mockDrawAudio) window.__mockDrawAudio(); }
+    if (a.type === 'History/GotoLastMessage') { const msgs = document.getElementById('msgs'); if (msgs) msgs.scrollTop = msgs.scrollHeight; }
+    if (a.type === 'Settings/ServerPinDialog') {
+      // Like Bale's epic: the server answers a moment later; more than five pins in the «all» list are refused.
+      const { exPeer, pin, folderId } = a.payload;
+      window.__mockPins.push((pin ? '+' : '-') + exPeer.type + ':' + exPeer.id + '@' + folderId);
+      setTimeout(() => {
+        const i = pinned0.indexOf(Number(exPeer.id));
+        if (pin && i < 0) { if (pinned0.length >= 5) { window.__mockPins.push('refused'); return; } pinned0.unshift(Number(exPeer.id)); }
+        if (!pin && i >= 0) pinned0.splice(i, 1);
+        buildState(); renderPanel();
+      }, 250);
+    }
+    return a;
+  } };
+  // react-router's NavigationContext above the Provider, as in Bale's BrowserRouter; push() lands in __mockNav.
+  window.__mockNav = [];
+  const routerFiber = { memoizedProps: { value: { basename: '/', static: false, navigator: { push(to) { window.__mockNav.push(to); navigate(to); }, replace(to) { window.__mockNav.push('replace:' + to); history.replaceState({ usr: null, key: 'r', idx: history.state?.idx ?? 0 }, '', to); render(); }, go() {}, createHref: (t) => t } } }, return: null };
+  // Bale's second store, FilesSlice (chunk 5334 module 7041), behind its own react-redux context: state.files is a Map
+  // fileId → {file (Blob once downloaded), url (from filesModule.getFileUrl), isLoading}. Files/Download fills `file`
+  // after a while; getFileUrl fills `url` (UrlsReceived). Counters: __mockFileUrls, __mockDownloads.
+  const filesMapM = new Map();
+  window.__mockFileUrls = 0; window.__mockDownloads = 0;
+  const filesStore = { getState: () => ({ files: filesMapM }), subscribe() { return () => {}; }, dispatch(a) {
+    if (a.type === 'UrlsReceived') a.urls.forEach((u) => { const e = filesMapM.get(u.fileId); if (e) e.url = u.url; else filesMapM.set(u.fileId, { isLoading: false, url: u.url }); });
+    if (a.type === 'Files/Download') {
+      window.__mockDownloads += 1;
+      const id = a.payload.fileLocation.fileId; const src = (window.__mockFileSources || {})[id];
+      filesMapM.set(id, { ...(filesMapM.get(id) || {}), isLoading: true });
+      setTimeout(() => { filesMapM.set(id, { ...(filesMapM.get(id) || {}), isLoading: false, file: src ? src() : new Blob(['?']) }); }, 400);
+    }
+    return a;
+  } };
+  window.__mockFilesStore = filesStore;
+  webSdk.core.filesModule = { getFileUrl(loc) { window.__mockFileUrls += 1; setTimeout(() => filesStore.dispatch({ type: 'UrlsReceived', urls: [{ fileId: loc.fileId, url: `${location.origin}/mock/file/${loc.fileId}` }] }), 120); } };
+  const filesFiber = { memoizedProps: { value: { store: filesStore }, children: null }, return: routerFiber };
+  const providerFiber = { memoizedProps: { store, children: null }, return: filesFiber };
+  // Bale's chat drop zone (MainRoutes upload hook): its React onDragStart calls dataTransfer.clearData(), and a file
+  // dropped on the chat opens the attachment window. Stand-ins listen at #root, where React's root listener sits.
+  window.__mockClearData = 0; window.__mockDrops = 0;
+  document.getElementById('root').addEventListener('dragstart', (e) => { window.__mockClearData += 1; e.dataTransfer.clearData(); });
+  document.getElementById('root').addEventListener('dragover', (e) => { e.preventDefault(); });
+  document.getElementById('root').addEventListener('drop', (e) => { e.preventDefault(); window.__mockDrops += 1; });
+  // Bale's PlayerProvider (AudioPlayerContext.tsx): one `new Audio()` never put in the page, and a context value with
+  // seek(seconds), changePlaybackSpeed(v), addEventListener (on that element), play, pause, … Here the element plays a
+  // generated 42-second quiet tone, muted so it may start without a click. __mockSeeks lists seek() calls,
+  // __mockGoToMessage counts clicks that reached the bar's container (Bale's «go to the message»).
+  const mockAudio = new Audio();
+  mockAudio.muted = true;
+  window.__mockAudioEl = mockAudio;
+  window.__mockSeeks = [];
+  window.__mockGoToMessage = 0;
+  window.__mockBaleSpeedClicks = 0;
+  {
+    const rate = 8000, n = rate * 42, buf = new ArrayBuffer(44 + n), v = new DataView(buf);
+    const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    str(0, 'RIFF'); v.setUint32(4, 36 + n, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true); v.setUint32(28, rate, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); str(36, 'data'); v.setUint32(40, n, true);
+    for (let i = 0; i < n; i++) v.setUint8(44 + i, 128 + Math.round(6 * Math.sin(i / 9)));
+    mockAudio.src = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  }
+  mockAudio.addEventListener('timeupdate', () => { audioPlayer.audioInfos.v1.audio.currentTime = mockAudio.currentTime * 1000; if (window.__mockDrawAudio) window.__mockDrawAudio(); });
+  mockAudio.addEventListener('play', () => window.__mockDrawAudio && window.__mockDrawAudio());
+  mockAudio.addEventListener('pause', () => window.__mockDrawAudio && window.__mockDrawAudio());
+  const playerCtx = {
+    get isPlaying() { return !mockAudio.paused; }, isOpen: true, isLoading: false,
+    seek(s) { window.__mockSeeks.push(Math.round(s * 100) / 100); mockAudio.currentTime = s; },
+    changePlaybackSpeed(v) { store.dispatch({ type: 'audioPlayer/setPlayBackSpeed', payload: v }); },
+    addEventListener(t, f) { mockAudio.addEventListener(t, f); }, removeEventListener(t, f) { mockAudio.removeEventListener(t, f); },
+    play() { mockAudio.play().catch(() => {}); }, pause() { mockAudio.pause(); }, next() {}, previous() {}, close() { window.__mockAudio(false); },
+  };
+  const playerFiber = { memoizedProps: { value: playerCtx, children: null, 'data-sentry-element': 'PlayerContext.Provider' }, return: providerFiber };
+
+  // ---- nav rail ----
+  const ICON = '<svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="var(--bi-color)" stroke-width="1.7"/></svg>';
+  [['گفتگو', 1, true, '۳'], ['مجله', 2], ['هوش مصنوعی', 3], ['خدمات', 4], ['مخاطبین', 5]].forEach(([t, order, active, badge]) => {
+    const it = document.createElement('div');
+    it.className = 'NavItem' + (active ? ' active' : '');
+    it.style.order = order;
+    it.innerHTML = `<div class="ActiveTabSelector"></div><div class="IconWrapper">${badge ? `<div class="Badge">${badge}</div>` : ''}${ICON}</div><div class="Title">${t}</div>`;
+    it.onclick = () => { window.__railClicks = (window.__railClicks || 0) + 1; };
+    document.querySelector('.ItemsWrapper').append(it);
+  });
+
+  // Router like react-router's BrowserRouter: entries carry {usr,key,idx}; popstate re-renders.
+  if (!history.state || typeof history.state.idx !== 'number') history.replaceState({ usr: null, key: 'default', idx: 0 }, '');
+  function navigate(url) {
+    history.pushState({ usr: null, key: Math.random().toString(36).slice(2, 8), idx: (history.state?.idx ?? 0) + 1 }, '', url);
+    render();
+  }
+  window.addEventListener('popstate', () => render());
+  window.__mockRenders = 0;
+  window.__mockAudioOn = new URLSearchParams(location.search).get('audio') === '1';
+  window.__mockAudio = (on) => { window.__mockAudioOn = !!on; render(); };
+  // Bale's full-screen photo viewer: a fixed layer over the whole window (z-index 20, under our strip's 30).
+  window.__mockViewer = (on) => {
+    document.querySelectorAll('.MockMediaViewer').forEach((n) => n.remove());
+    if (on) document.body.append(Object.assign(document.createElement('div'), { className: 'MockMediaViewer', style: 'position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.92)' }));
+  };
+  // Bale's media viewer playing a video (chunk 2: MediaView.modal.tsx, VideoPlayer.tsx, VideoControl.tsx): the video in
+  // `#VideoContentWrapper`, the controls portalled into MediaViewFooter's `#MEDIA_VIEW_FOOTER_VIDEO_CONTROL_PORTAL` as
+  // VideoControlFC (direction:ltr) > [ControlWrapper > [Duration, ButtonsWrapper > volume slider], VideoSliderWrapper >
+  // [PlayPauseButton, react-range track (height 1.8rem, relative) > TrackView + thumb role=slider]]. The track seeks on
+  // mousedown, as react-range does. With `block` (default true) a native mousedown listener on the footer stops the
+  // event before it reaches the track's handler, which reproduces the owner's report (a click moves nothing);
+  // __mockVideo(true, {block:false}) lets the mock's own handler work, {cover:true} lays a transparent layer over it. The video plays a generated 60 s quiet tone.
+  window.__mockVideoSeeks = [];
+  window.__mockVideo = (on, opt) => {
+    document.querySelectorAll('.MockVideoViewer').forEach((n) => { const v = n.querySelector('video'); if (v) v.pause(); n.remove(); });
+    if (!on) return;
+    const block = !(opt && opt.block === false);
+    const wrap = document.createElement('div');
+    wrap.className = 'MockVideoViewer';
+    wrap.setAttribute('data-sentry-component', 'MediaViewModalFC');
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center';
+    wrap.innerHTML = `<div id="VideoContentWrapper" data-testid="video-wrapper" tabindex="0" style="width:640px;height:360px;background:#123;display:flex;align-items:center;justify-content:center;color:#9ab;font:14px Tahoma">ویدئوی آزمایشی
+        <video data-testid="customized-controler-video" playsinline muted style="display:none"></video></div>
+      <div id="MediaViewFooter" data-sentry-component="MediaViewFooter" style="position:absolute;bottom:0;left:50%;transform:translate3d(-50%,0,0);width:min(900px,96vw)">
+        <div id="MediaViewControl"><div id="MEDIA_VIEW_FOOTER_VIDEO_CONTROL_PORTAL">
+          <div data-sentry-component="VideoControlFC" style="background:rgba(30,30,30,.6);direction:ltr;display:flex;flex-direction:column;width:100%">
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 6px 0 12px">
+              <div class="Duration" style="color:#fff;min-width:90px;height:2rem;display:flex;align-items:center;justify-content:center;font:13px Tahoma">00:00 / 01:00</div>
+              <div style="display:flex;gap:4px;align-items:center"><div style="width:80px;height:1.8rem;position:relative"><div style="position:absolute;top:50%;left:0;right:0;height:4px;background:#888;transform:translateY(-50%)"></div><div role="slider" aria-valuemax="100" aria-valuenow="100" tabindex="0" style="position:absolute;top:50%;width:0;height:0"></div></div></div>
+            </div>
+            <div style="display:flex;justify-content:center;align-items:center;gap:6px;padding:14px 12px">
+              <button class="MockVPlay" data-sentry-component="PlayPauseButton" style="width:32px;height:32px;border:0;border-radius:50%;background:#fff3;color:#fff;cursor:pointer">▶</button>
+              <div class="MockVTrack" style="height:1.8rem;position:relative;width:100%">
+                <div class="TrackView" style="position:absolute;top:50%;left:0;right:0;height:4px;transform:translateY(-50%);border-radius:2px;background:#ffffff55"></div>
+                <div role="slider" aria-valuemin="0" aria-valuemax="60" aria-valuenow="0" tabindex="0" style="position:absolute;top:50%;left:0;padding:3px;transform:translate(-50%,-50%);cursor:grab"><div style="width:12px;height:12px;border-radius:50%;background:#fff"></div></div>
+              </div>
+            </div>
+          </div>
+        </div></div>
+      </div>`;
+    document.body.append(wrap);
+    const video = wrap.querySelector('video');
+    const track = wrap.querySelector('.MockVTrack');
+    const thumb = track.querySelector('[role="slider"]');
+    const view = track.querySelector('.TrackView');
+    const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+    const draw = () => {
+      const d = Number.isFinite(video.duration) ? video.duration : 60, t = video.currentTime, p = (t / d) * 100;
+      thumb.style.left = p + '%'; thumb.setAttribute('aria-valuenow', String(Math.floor(t)));
+      view.style.background = `linear-gradient(to right, #fff ${p}%, #ffffff55 ${p}%)`;
+      wrap.querySelector('.Duration').textContent = `${fmt(t)} / ${fmt(d)}`;
+      wrap.querySelector('.MockVPlay').textContent = video.paused ? '▶' : '❚❚';
+    };
+    ['timeupdate', 'play', 'pause', 'loadedmetadata', 'seeked'].forEach((t) => video.addEventListener(t, draw));
+    const rate = 8000, n = rate * 60, buf = new ArrayBuffer(44 + n), v = new DataView(buf);
+    const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    str(0, 'RIFF'); v.setUint32(4, 36 + n, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true); v.setUint32(28, rate, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); str(36, 'data'); v.setUint32(40, n, true);
+    for (let i = 0; i < n; i++) v.setUint8(44 + i, 128 + Math.round(4 * Math.sin(i / 7)));
+    video.src = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+    wrap.querySelector('.MockVPlay').addEventListener('click', (e) => { e.stopPropagation(); if (video.paused) video.play().catch(() => {}); else video.pause(); });
+    // react-range: mousedown on the track moves the thumb there and calls onChange (video.currentTime = value).
+    track.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      const r = track.getBoundingClientRect(), to = Math.round(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (video.duration || 60));
+      window.__mockVideoSeeks.push(to); video.currentTime = to; e.preventDefault();
+    });
+    if (block) wrap.querySelector('#MediaViewFooter').addEventListener('mousedown', (e) => e.stopImmediatePropagation(), true);
+    // {cover:true}: a transparent layer over the controls (as a guess at what might lie over the bar on the real page)
+    // whose click closes the viewer like a backdrop; __mockVideoCloses counts those.
+    if (opt && opt.cover) {
+      const cv = document.createElement("div");
+      cv.className = "MockVideoCover";
+      cv.style.cssText = "position:absolute;left:0;right:0;bottom:0;height:140px;z-index:5;background:transparent";
+      cv.addEventListener("click", () => { window.__mockVideoCloses = (window.__mockVideoCloses || 0) + 1; window.__mockVideo(false); });
+      wrap.append(cv);
+    }
+    window.__mockVideoEl = video;
+  };
+
+  // ---- chat view: header, messages (with Bale-like select mode) and compose box ----
+  const main = document.getElementById('main');
+  let selectMode = false, selected = new Set(), lastPicked = null, readTimer = null;
+  function render() {
+    window.__mockRenders++;
+    clearTimeout(readTimer);
+    buildState();
+    const uid = location.pathname === '/chat' ? new URLSearchParams(location.search).get('uid') : null;
+    const chat = CHATS.find((c) => c.uid === uid);
+    selectMode = false; selected = new Set(); lastPicked = null;
+    // Bale fills the header a moment after the URL changes.
+    setTimeout(() => {
+      if (!chat) { main.innerHTML = '<div id="empty">گفت‌وگویی باز نیست</div>'; return; }
+      main.innerHTML = '';
+      // Like Bale's ChatAppBar: AppbarBase > [back IconButton, avatar, PeerInfo > Name > p, ButtonsWrapper > IconButtons, more-button].
+      const bar = document.createElement('div'); bar.setAttribute('aria-label', 'ChatAppBar');
+      const base = document.createElement('div'); base.className = 'AppbarBase_x1';
+      const ico = (d) => `<svg width="24" height="24" viewBox="0 0 24 24" style="--bi-color: var(--color-neutrals-n-300)"><path d="${d}" stroke="var(--bi-color)" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>`;
+      const iconBtn = (title, d, testid) => { const b = document.createElement('button'); b.className = 'IconButton_i87F6S GJ4Brg'; b.title = title; if (testid) b.dataset.testid = testid; b.innerHTML = ico(d); b.onclick = () => { window.__mockHeaderClicks = (window.__mockHeaderClicks || []).concat(title); }; return b; };
+      base.append(iconBtn('بازگشت', 'M15 6l-6 6 6 6', 'back-button'));
+      if (chat.avatar) { const img = document.createElement('img'); img.src = chat.avatar; base.append(img); }
+      else { const d = document.createElement('div'); d.style.cssText = `width:44px;height:44px;border-radius:50%;background:${chat.color}`; base.append(d); }
+      const info = document.createElement('div'); info.className = 'PeerInfo_x1'; info.style.flex = '1';
+      info.innerHTML = '<div class="Name_x1"><p class="title"></p></div><p class="caption">آخرین بازدید به‌تازگی</p>';
+      info.querySelector('.title').textContent = chat.name;
+      const btns = document.createElement('div'); btns.className = 'ButtonsWrapper_x1';
+      // Bale's ⋮ is MoreMenu.tsx: div[data-sentry-component=MoreMenuFC] > IconButton; its click opens MenuManager (below).
+      const more = document.createElement('div'); more.setAttribute('data-sentry-component', 'MoreMenuFC'); more.setAttribute('data-sentry-source-file', 'MoreMenu.tsx'); more.setAttribute('aria-label', 'بیشتر');
+      const moreBtn = iconBtn('بیشتر', 'M12 5v.01M12 12v.01M12 19v.01', 'more-button');
+      moreBtn.addEventListener('click', (e) => openMoreMenu(e.clientX, e.clientY));
+      more.append(moreBtn);
+      btns.append(iconBtn('تماس', 'M6 4h3l2 5-2 1a11 11 0 005 5l1-2 5 2v3a2 2 0 01-2 2A16 16 0 014 6a2 2 0 012-2z'), iconBtn('جستجو', 'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4'), more);
+      base.append(info, btns); bar.append(base);
+      const sb = document.createElement('button'); sb.className = 'selbtn'; sb.textContent = 'انتخاب پیام‌ها'; sb.onclick = () => setSelectMode(!selectMode);
+      bar.append(sb); main.append(bar);
+      // Bale's audio bar (AudioBar.new.tsx, MainRoutes) while a voice or music plays: drawn inside ChatAppBar under the
+      // title row. AudioBarContainer (onClick: go to the message) > [ProgressBarWrapper > [ButtonsWrapper > IconWrapper ×2
+      // (close svg, speed svg whose onClick cycles 0.5 → 1 → 1.5 → 2), ButtonsWrapper.Main > [AudioText (time), Name
+      // (absolute, centred), Transport dir=ltr > [⏮ IconButton, IconWrapper (play), ⏭ IconButton]]], LinearProgress >
+      // Trail (3px) > Path (scaleX from the left)]. Class names and sizes chosen to match Bale's CSS module (14793, 47104). The
+      // memo component above it has props {"data-sentry-element": "NewAudioBar"}; the PlayerProvider is above that.
+      // ?audio=1 or __mockAudio(true).
+      if (window.__mockAudioOn) {
+        bar.style.flexWrap = 'wrap';
+        const ab = document.createElement('div'); ab.className = 'MNyLRc';
+        ab.style.cssText = 'flex-basis:100%;border-top:1px solid var(--color-neutrals-n-30);cursor:pointer;flex-direction:column;align-items:flex-end;width:100%;display:flex';
+        ab.addEventListener('click', () => { window.__mockGoToMessage++; });
+        const pw = document.createElement('div'); pw.className = 'qbrZgf';
+        pw.style.cssText = 'justify-content:space-between;align-items:center;width:100%;height:41px;padding:8px 16px;display:flex;box-sizing:border-box;box-shadow:0 1px 4px rgba(9,30,66,.08)';
+        const iw = (html, extra) => { const w = document.createElement('div'); w.className = 'suOzuA'; w.style.cssText = 'cursor:pointer;width:24px;height:24px;position:relative;' + (extra || ''); w.innerHTML = html; return w; };
+        const bw = document.createElement('div'); bw.className = 'nSpMMs'; bw.style.cssText = 'justify-content:flex-start;align-items:center;display:flex';
+        const speedSvg = (v) => `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="3" fill="none" stroke="${v === 1 ? 'var(--color-neutrals-n-300)' : 'var(--color-primary-p-50)'}" stroke-width="1.5"/><text x="12" y="15.2" text-anchor="middle" font-size="7" font-weight="700" fill="${v === 1 ? 'var(--color-neutrals-n-300)' : 'var(--color-primary-p-50)'}" font-family="Tahoma">${v}X</text></svg>`;
+        const close = iw(ico('M6 6l12 12M18 6L6 18'));
+        close.firstChild.addEventListener('click', (e) => { e.stopPropagation(); window.__mockAudio(false); });
+        const speed = iw(speedSvg(audioPlayer.playBackSpeed), 'margin-right:16px');
+        // React gives the svg a new element when the icon changes; the svg's own onClick cycles like Bale's.
+        const onSpeed = (e) => { e.stopPropagation(); window.__mockBaleSpeedClicks++; const next = { 0.5: 1, 1: 1.5, 1.5: 2, 2: 0.5 }[audioPlayer.playBackSpeed] || 1; playerCtx.changePlaybackSpeed(next); };
+        speed.firstChild.addEventListener('click', onSpeed);
+        bw.append(close, speed);
+        const mainG = document.createElement('div'); mainG.className = 'nSpMMs Kz4NE9'; mainG.style.cssText = 'flex-grow:1;justify-content:flex-end;overflow:hidden;align-items:center;display:flex';
+        const time = document.createElement('p'); time.className = 'J12VN7'; time.dir = 'ltr'; time.style.cssText = 'white-space:nowrap;margin:0 0 0 16px;font-size:13px';
+        const name = document.createElement('p'); name.className = 'dtSAVo'; name.style.cssText = 'text-overflow:ellipsis;white-space:nowrap;max-width:60%;position:absolute;left:50%;overflow:hidden;transform:translate(-50%);margin:0;font-size:13px'; name.textContent = 'محمد آزمایشی، صدا';
+        const tr = document.createElement('div'); tr.className = 'K8GuUN'; tr.dir = 'ltr'; tr.style.cssText = 'flex-shrink:0;align-items:center;display:flex';
+        const skipBtn = (d) => { const b = document.createElement('button'); b.className = 'IconButton_i87F6S'; b.setAttribute('role', 'button'); b.innerHTML = ico(d).replace('--color-neutrals-n-300', '--color-primary-p-50'); b.onclick = (e) => { e.stopPropagation(); }; return b; };
+        const play = iw('');
+        play.addEventListener('click', (e) => { e.stopPropagation(); if (mockAudio.paused) playerCtx.play(); else playerCtx.pause(); });
+        tr.append(skipBtn('M18 6v12M16 6l-8 6 8 6'), play, skipBtn('M6 6v12M8 6l8 6-8 6'));
+        mainG.append(time, name, tr);
+        pw.append(bw, mainG);
+        const lp = document.createElement('div'); lp.className = 'cZkT55'; lp.style.cssText = 'width:100%;display:flex';
+        lp.innerHTML = '<div class="MEo27U" style="background:var(--color-neutrals-n-50,#dfe1e6);border-radius:8px;width:100%;height:3px;position:relative"><div class="ykZ1gF" style="background:var(--color-primary-p-50);transform-origin:0;border-radius:8px;width:100%;height:3px;transition:transform .2s linear;position:absolute;left:0;transform:scaleX(0)"></div></div>';
+        ab.append(pw, lp); bar.append(ab);
+        const fib = (el, props, ret) => { const f = { memoizedProps: props, return: ret, stateNode: el }; if (el) el.__reactFiber$mock = f; return f; };
+        const barF = { memoizedProps: { 'data-sentry-element': 'NewAudioBar', 'data-sentry-component': 'AudioBarFFWrapper' }, return: playerFiber };
+        const abF = fib(ab, { className: 'MNyLRc' }, barF); barF.child = abF;
+        const pwF = fib(pw, { className: 'qbrZgf' }, abF);
+        const mainF = fib(mainG, { className: 'nSpMMs Kz4NE9' }, pwF);
+        fib(tr, { className: 'K8GuUN', dir: 'ltr' }, mainF);
+        let shownSpeed = audioPlayer.playBackSpeed;
+        window.__mockDrawAudio = () => {
+          const t = mockAudio.currentTime;
+          time.textContent = String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+          lp.querySelector('.ykZ1gF').style.transform = `scaleX(${(audioPlayer.audioInfos.v1.audio.currentTime / audioPlayer.audioInfos.v1.audio.duration) || 0})`;
+          play.innerHTML = ico(mockAudio.paused ? 'M8 5l11 7-11 7z' : 'M8 5v14M16 5v14').replace('--color-neutrals-n-300', '--color-primary-p-50');
+          if (shownSpeed !== audioPlayer.playBackSpeed) {
+            shownSpeed = audioPlayer.playBackSpeed;
+            const old = speed.querySelector('svg'); const tmp = document.createElement('div'); tmp.innerHTML = speedSvg(shownSpeed);
+            const fresh = tmp.firstChild; fresh.addEventListener('click', onSpeed);
+            if (old) old.remove();
+            speed.append(fresh); // like React's placement after deleting the old icon
+          }
+        };
+        window.__mockDrawAudio();
+      }
+      // Bale's pinned-message bar (PinFC) right under the header, for chats with a pinned message (here 1002).
+      if (chat.uid === '4294968298') { const pin = document.createElement('div'); pin.setAttribute('data-sentry-component', 'PinFC'); pin.className = 'MockPin'; pin.textContent = 'پیام سنجاق‌شده: جلسهٔ بعد پنج‌شنبه ساعت ۶'; pin.style.cssText = 'padding:8px 16px;border-bottom:1px solid var(--color-neutrals-n-30);font-size:13px;background:var(--color-neutrals-n-00,#fff)'; main.append(pin); }
+      const msgs = document.createElement('div'); msgs.id = 'msgs'; main.append(msgs);
+      const listFiber = { memoizedProps: { peer: peerOf(chat.uid), exPeerType: peerOf(chat.uid).type }, return: providerFiber };
+      const BASE = Date.UTC(2026, 10, 14, 6, 0, 0);
+      // Messages over several days (12 a day; the first 12 a year and more back), with Bale-like day dividers
+      // (div.Wqgb2D > p.Fk2R8K «۶ آبان», no year) and the floating label (FloatingDate, oldest visible message's day).
+      const dayLabel = (ms) => new Intl.DateTimeFormat('fa-IR-u-ca-persian', { day: 'numeric', month: 'long' }).format(new Date(ms));
+      const msgDate = (i) => BASE + i * 60000 - (i <= 12 ? 400 : Math.floor((60 - i) / 12)) * 864e5;
+      let prevDay = null;
+      for (let i = 1; i <= 60; i++) {
+        const day = new Date(msgDate(i)).toDateString();
+        if (day !== prevDay) {
+          const dv = document.createElement('div'); dv.className = 'Wqgb2D';
+          dv.innerHTML = '<p class="Fk2R8K" dir="rtl"></p>'; dv.firstChild.textContent = dayLabel(msgDate(i));
+          if (i <= 20) dv.hidden = true;
+          dv.dataset.mockDivider = i;
+          msgs.append(dv);
+          prevDay = day;
+        }
+        const m = document.createElement('div');
+        m.dataset.date = String(msgDate(i));
+        const isOut = i % 3 === 0;
+        const mc = { date: msgDate(i), isOut, senderUid: isOut ? 1 : Number(chat.uid), rid: i, message: i % 10 === 7 ? { documentMessage: { mimeType: 'image/jpeg', ext: { photo: {} }, caption: { text: '' } } } : { textMessage: { text: `پیام شمارهٔ ${i} در ${chat.name}` } } };
+        m.__mc = mc;
+        m.__reactFiber$mock = { memoizedProps: {}, return: { memoizedProps: { messageContainer: mc }, return: listFiber } };
+        if (i <= 20) m.hidden = true; // older history not loaded yet; History/GoToDate loads it
+        m.className = 'message-item' + (i % 3 === 0 ? ' isOut' : '');
+        m.setAttribute('aria-label', 'message-item');
+        m.dataset.n = i;
+        m.innerHTML = `<div class="message-block">پیام شمارهٔ ${i} در ${chat.name}</div><div role="checkbox"></div>`;
+        // Files (Document.Message.tsx and the photo bubble): 56 a document already downloaded, 57 one not downloaded,
+        // 58 a photo (its Blob in the files store, drawn from an object URL as Bale does).
+        const FILES = { 56: { fileId: `f${chat.uid}-56`, name: 'گزارش ماهانه.txt', mimeType: 'text/plain', make: () => new Blob(['گزارش آزمایشی بله‌پچ\n'], { type: 'text/plain' }), have: true },
+          57: { fileId: `f${chat.uid}-57`, name: 'slides.pdf', mimeType: 'application/pdf', make: () => new Blob(['%PDF-1.4 mock'], { type: 'application/pdf' }), have: false },
+          58: { fileId: `f${chat.uid}-58`, name: '', mimeType: 'image/png', photo: true, have: true },
+          59: { fileId: `f${chat.uid}-59`, name: '', mimeType: 'audio/ogg', voice: true, have: true, make: () => new Blob([window.__mockVoiceBytes || new Uint8Array(0)], { type: 'audio/ogg' }) } };
+        const fd = FILES[i];
+        if (fd) {
+          if (fd.photo) {
+            const cv = document.createElement('canvas'); cv.width = 240; cv.height = 160; const g2 = cv.getContext('2d');
+            g2.fillStyle = '#74b9ff'; g2.fillRect(0, 0, 240, 160); g2.fillStyle = '#fff'; g2.font = 'bold 28px Tahoma'; g2.fillText('عکس', 90, 90);
+            const bin = atob(cv.toDataURL('image/png').split(',')[1]); const u8 = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k);
+            fd.make = () => new Blob([u8], { type: 'image/png' });
+          }
+          window.__mockFileSources = window.__mockFileSources || {}; window.__mockFileSources[fd.fileId] = fd.make;
+          const blob = fd.make();
+          if (fd.have) filesMapM.set(fd.fileId, { isLoading: false, file: blob });
+          if (fd.voice && !window.__mockVoiceBytes) { filesMapM.delete(fd.fileId); fetch('/mock/fixtures/voice-fa.ogg').then((r) => r.arrayBuffer()).then((b) => { window.__mockVoiceBytes = new Uint8Array(b); filesMapM.set(fd.fileId, { isLoading: false, file: fd.make() }); }); }
+          const doc = { fileId: fd.fileId, accessHash: '77', fileSize: blob.size, name: fd.name, mimeType: fd.mimeType, ext: fd.photo ? { documentExPhoto: { w: 240, h: 160 } } : fd.voice ? { documentExVoice: { duration: 12 } } : {}, caption: { text: '' } };
+          mc.message = { documentMessage: doc };
+          const block = m.querySelector('.message-block');
+          if (fd.voice) {
+            // NewVoiceMessage.tsx: div.wrapper[data-prevent-context-menu-mobile] > [SpeechTranscriptFC (Bale's server
+            // transcript button, here answering with a fixed text after 600 ms), the bar], then the caption/transcript text.
+            const vid = `${peerOf(chat.uid).id}_${i}`;
+            block.innerHTML = `<div class="MockVoice" data-id="${vid}" style="min-width:260px"><div class="MockVoiceWrap" data-prevent-context-menu-mobile="true" style="display:flex;align-items:center;gap:6px"><div data-sentry-component="SpeechTranscriptFC" data-sentry-source-file="SpeechTranscript.tsx" title="تبدیل صوت به متن (سرور)" style="width:30px;height:30px;border-radius:50%;background:#dfe6e9;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px">«ب»</div><div class="MockVoiceBar" style="flex:1;height:24px;border-radius:12px;background:#b2bec3;display:flex;align-items:center;padding:0 8px;font-size:12px">▶ ▁▃▅▂▆▃▁▅▃ ۰:۱۲</div></div><div class="MockVoiceCaption" dir="auto" style="white-space:pre-wrap;font-size:14px;margin-top:4px"></div></div>`;
+            window.__mockBaleTranscripts = window.__mockBaleTranscripts || 0;
+            block.querySelector('[data-sentry-component="SpeechTranscriptFC"]').addEventListener('click', (e) => {
+              e.stopPropagation(); const cur = speechMap.get(vid);
+              if (cur && cur.text) { store.dispatch({ type: 'SpeechTranscript/setIsTranscriptMode', payload: { id: vid, isTranscriptMode: !cur.isTranscriptMode } }); return; }
+              window.__mockBaleTranscripts += 1; speechMap.set(vid, { loading: true }); window.__mockDrawVoices();
+              setTimeout(() => { store.dispatch({ type: 'SpeechTranscript/setTranscriptText', payload: { id: vid, text: 'متن سرور بله (نمونه)' } }); store.dispatch({ type: 'SpeechTranscript/setIsTranscriptMode', payload: { id: vid, isTranscriptMode: true } }); }, 600);
+            });
+            setTimeout(window.__mockDrawVoices, 0);
+          } else if (fd.photo) {
+            // A layer over the picture, as Bale's photo has (time, progress): presses land on it, not on the img.
+            block.innerHTML = '<div class="MockPhoto" style="position:relative"><img alt="" style="width:240px;height:160px;display:block;border-radius:8px"><div class="MockPhotoLayer" style="position:absolute;inset:0;border-radius:8px;background:linear-gradient(transparent 70%,rgba(0,0,0,.25))"></div></div>';
+            block.querySelector('img').src = URL.createObjectURL(blob);
+          } else {
+            block.innerHTML = `<div class="MockDocBubble" data-sentry-component="BaseBubbleFC" data-sentry-source-file="BaseBubble.tsx"><a style="display:flex;gap:8px;align-items:center;cursor:pointer"><div style="width:40px;height:40px;border-radius:50%;background:#00b894;color:#fff;display:flex;align-items:center;justify-content:center">${fd.have ? '📄' : '⬇'}</div><div><p dir="auto" style="margin:0"></p><p style="margin:0;font-size:12px;opacity:.7">${blob.size} B</p></div></a></div>`;
+            block.querySelector('p').textContent = fd.name;
+          }
+        }
+        m.querySelector('[role=checkbox]').addEventListener('click', (e) => { e.stopPropagation(); pick(i, e.shiftKey); });
+        m.addEventListener('click', () => { if (selectMode) pick(i, false); });
+        msgs.append(m);
+      }
+      msgs.scrollTop = msgs.scrollHeight;
+      // Bale's floating date: always in the DOM once a message was seen, visible (class jmuYGd) for 2 s after a scroll.
+      const fl = document.createElement('div'); fl.className = 'Wqgb2D PfxzT2'; fl.setAttribute('data-sentry-component', 'FloatingDate');
+      fl.innerHTML = '<p class="Fk2R8K" dir="rtl"></p>';
+      main.style.position = 'relative'; main.append(fl);
+      let flTimer = null;
+      const updateFloat = (show) => {
+        const b = msgs.getBoundingClientRect();
+        const seen = [...msgs.querySelectorAll('.message-item:not([hidden])')].filter((x) => { const r = x.getBoundingClientRect(); return r.bottom > b.top && r.top < b.bottom; });
+        if (!seen.length) return;
+        const d = Math.min(...seen.map((x) => Number(x.dataset.date)));
+        const t = dayLabel(d);
+        if (fl.firstChild.textContent !== t) fl.firstChild.textContent = t;
+        fl.style.top = (b.top - main.getBoundingClientRect().top + 10) + 'px';
+        if (show) { fl.classList.add('jmuYGd'); clearTimeout(flTimer); flTimer = setTimeout(() => fl.classList.remove('jmuYGd'), 2000); }
+      };
+      msgs.addEventListener('scroll', () => updateFloat(true));
+      setTimeout(() => updateFloat(false), 50);
+      const comp = document.createElement('div'); comp.id = 'composer';
+      // Bale on a desktop browser: one HTML box #editable-message-text, also used for editing (input slice editMessage);
+      // ?composer=plain gives the PlainText box id #main-message-input that Bale uses where it takes the browser for a phone.
+      const boxId = new URLSearchParams(location.search).get('composer') === 'plain' ? 'main-message-input' : 'editable-message-text';
+      comp.innerHTML = '<div id="' + boxId + '" contenteditable="true" aria-label="message input"></div>';
+      const box = comp.firstChild;
+      // Like Bale's own paste handler: take the plain text only.
+      box.addEventListener('paste', (e) => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')); });
+      // Like FeditableInput: the box's inline direction follows its text (first strong letter), rtl when empty.
+      box.addEventListener('input', () => {
+        const m = (box.textContent || '').match(/[A-Za-z֐-ࣿ]/);
+        box.style.direction = m && /[A-Za-z]/.test(m[0]) ? 'ltr' : 'rtl';
+      });
+      // Like Footer.tsx: div#chat_footer (FooterFC) around the input bar.
+      const footer = document.createElement('div');
+      footer.id = 'chat_footer';
+      footer.setAttribute('data-sentry-component', 'FooterFC');
+      footer.append(comp);
+      main.append(footer);
+      // Like MessagesList.tsx: div.OptionContainer (no sentry marker) over the foot of the list, absolute, a flex column
+      // with pointer-events none, direction rtl so its buttons sit at the right; the go-to-bottom button slides away
+      // (Bale: translateY(150%)) until the list is scrolled 500px up from its end.
+      main.setAttribute('data-sentry-component', 'MessagesListFC');
+      const opt = document.createElement('div'); opt.className = 'MockOptionContainer';
+      opt.style.cssText = 'position:absolute;z-index:1;direction:rtl;display:flex;flex-direction:column;align-items:flex-start;gap:10px;left:10px;right:8px;pointer-events:none';
+      opt.innerHTML = '<div class="MockFabWrap" style="pointer-events:all"><button class="MockGoBottom" aria-label="mock-go-bottom" style="width:40px;height:40px;border-radius:50%;border:0;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);cursor:pointer;transition:opacity .2s;opacity:0">↓</button></div>';
+      main.append(opt);
+      const placeOpt = () => { opt.style.bottom = (footer.offsetHeight + 10) + 'px'; };
+      placeOpt();
+      const goBtn = opt.querySelector('button');
+      goBtn.addEventListener('click', () => { msgs.scrollTop = msgs.scrollHeight; });
+      const showGo = () => { placeOpt(); const far = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight > 500; goBtn.style.opacity = far ? '1' : '0'; };
+      msgs.addEventListener('scroll', showGo);
+      window.__mockFab = (on) => { goBtn.style.opacity = on ? '1' : '0'; placeOpt(); };
+      // Bale sends a read receipt once messages are visible (calls through the client object at call time).
+      readTimer = setTimeout(() => {
+        const peer = peerOf(chat.uid);
+        webSdk.core.dialogs.readMessagesLocal(peer, Date.now(), unread.get(chat.uid) || 0);
+        webSdk.core.dialogs.readMessages(peer, Date.now());
+        if (marked.has(chat.uid)) webSdk.core.dialogs.api.markDialogsAsRead([peer]).pipe().subscribe();
+      }, 300);
+    }, 150);
+  }
+  // state.histories.histories (MainRoutes reducer): uid → {messages (ascending, date in ms), loaded:{start,end}}; here
+  // read from the drawn list, hidden messages being the history not loaded yet.
+  window.__mockHistories = { get(uid) {
+    const cur = new URLSearchParams(location.search).get('uid');
+    if (String(uid) !== String(cur)) return undefined;
+    const all = Array.from(document.querySelectorAll('#msgs .message-item[data-date]'));
+    const shown = all.filter((m) => !m.hidden);
+    return { messages: shown.map((m) => ({ date: Number(m.dataset.date), rid: String(m.dataset.n) })), loaded: { start: shown.length === all.length, end: true } };
+  } };
+  function goToDate(date) {
+    const msgs = document.getElementById('msgs'); if (!msgs) return;
+    msgs.querySelectorAll('.message-item[hidden], [data-mock-divider][hidden]').forEach((m) => { m.hidden = false; });
+    // Like Bale's epic: the first message at or after `date` (a calendar day's midnight), else the newest one before it.
+    const all = Array.from(msgs.querySelectorAll('.message-item[data-date]'));
+    const m = msgs.querySelector(`.message-item[data-date="${date}"]`) || all.find((x) => Number(x.dataset.date) >= Number(date)) || all[all.length - 1];
+    window.__mockDateJumps = (window.__mockDateJumps || 0) + 1;
+    if (m) setTimeout(() => m.scrollIntoView({ block: 'start' }), 50);
+  }
+  // Bale-like message menu on right-click, as on the real page (2026-11-14): div[aria-label=message-menu] >
+  // div[role=menu] OuterMenu > div[role=menu] MenuWrapper > div.MainItems > div.MenuItem_<hash> > [svg, div.MenuContent > bdi],
+  // with no data-sentry marker on the items, and a reactions bar (emoji only) above. Like Bale, right after rendering the MenuWrapper gets a fixed height
+  // (main items + 8px) with the overflow hidden.
+  function closeMenu() { const m = document.querySelector('[aria-label="message-menu"]'); if (m) m.remove(); }
+  document.addEventListener('contextmenu', (e) => {
+    const item = e.target.closest('.message-item'); if (!item) return;
+    e.preventDefault(); closeMenu();
+    const menu = document.createElement('div'); menu.setAttribute('aria-label', 'message-menu');
+    menu.style.left = e.clientX + 'px'; menu.style.top = e.clientY + 'px';
+    const bar = document.createElement('div'); bar.className = 'ReactionsBar'; bar.textContent = '👍 ❤️ 😂';
+    menu.append(bar);
+    const outer = document.createElement('div'); outer.className = 'OuterMenu'; outer.setAttribute('role', 'menu');
+    const wrap = document.createElement('div'); wrap.className = 'MenuWrapper'; wrap.setAttribute('role', 'menu');
+    const ul = document.createElement('div'); ul.className = 'MainItems';
+    // No «انتخاب»: Bale's MessageMenu.tsx draws it only in Safari (isSafari() || albumItem), and this mock stands for Chrome.
+    ['پاسخ', 'بازارسال', 'رونوشت', 'ویرایش', 'سنجاق کردن', 'حذف'].forEach((t) => {
+      const li = document.createElement('div'); li.className = 'MenuItem_x7Kq2';
+      li.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" style="--bi-color:#5e6c84"><rect x="5" y="5" width="14" height="14" rx="3" fill="none" stroke="var(--bi-color)" stroke-width="1.7"/></svg><div class="MenuContent"><bdi class="title"></bdi></div>`;
+      li.querySelector('bdi').textContent = t;
+      li.onclick = () => { window.__menuClicks = (window.__menuClicks || 0) + 1; closeMenu(); if (t === 'بازارسال') openForward(); if (t === 'حذف') openDelete([item]); };
+      ul.append(li);
+    });
+    wrap.append(ul); outer.append(wrap); menu.append(outer); document.body.append(menu);
+    wrap.style.height = ul.offsetHeight + 8 + 'px'; // Bale's useEffect, right after the menu renders
+  });
+  document.addEventListener('click', (e) => { if (!e.target.closest('[aria-label="message-menu"]')) closeMenu(); }, true);
+  // DeleteMessage.modal.tsx (ModalManager chunk): «حذف برای هر دو» ticked by default; «حذف» dispatches
+  // on.deleteMessages(ids, justMine) and closes. Bale's epic then deletes on the server, whose update removes the rows
+  // (here after 200 ms). __mockDeleted lists the dates removed.
+  window.__mockDeleted = [];
+  function openDelete(items) {
+    document.querySelectorAll('.MockDelete').forEach((n) => n.remove());
+    const w = document.createElement('div'); w.className = 'MockDelete'; w.setAttribute('data-sentry-component', 'DeleteMessageModalFC'); w.setAttribute('role', 'dialog');
+    w.style.cssText = 'position:fixed;inset:0;margin:auto;width:300px;height:150px;background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.25);z-index:40;padding:16px;display:flex;flex-direction:column;gap:10px;color:#091e42';
+    w.innerHTML = '<b>حذف پیام</b><label><input type="checkbox" class="Both" checked> حذف برای هر دو</label><div style="display:flex;gap:8px;margin-top:auto"><button class="Yes">حذف</button><button class="No">انصراف</button></div>';
+    w.querySelector('.No').onclick = () => w.remove();
+    w.querySelector('.Yes').onclick = () => {
+      const on = window.__mockRequire('mock-msg-actions').on;
+      store.dispatch(on.deleteMessages(items.map((m) => ({ rid: 'r' + m.dataset.n, date: Number(m.dataset.date), senderUid: 1 })), !w.querySelector('.Both').checked));
+      w.remove();
+    };
+    document.body.append(w);
+  }
+  window.__mockOpenDelete = (n) => openDelete([...document.querySelectorAll('.message-item:not([hidden])')].slice(-(n || 1)));
+  // Buttons standing in for Bale's leave/delete chat (LeaveGroup.Modal, ⋮ menu), clear history (⋮), block
+  // (BlockUserModal), remove a member (member list) and an edit sent from the composer: each dispatches the creator from
+  // the mock's chunk on a real click (?acts=1, or __mockActs()).
+  window.__mockActs = () => {
+    if (document.getElementById('mockActs')) return;
+    const box = document.createElement('div'); box.id = 'mockActs';
+    box.style.cssText = 'position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:45;display:flex;gap:4px;background:#fff;padding:4px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.2);font-size:12px';
+    const peer = () => { const u = new URLSearchParams(location.search).get('uid'); return u ? peerOf(u) : null; };
+    const D = () => window.__mockRequire('mock-dialog-actions'), ON = () => window.__mockRequire('mock-msg-actions').on;
+    const acts = {
+      leave: () => store.dispatch(D().uF(peer())),
+      clear: () => store.dispatch(D().AA(peer())),
+      block: () => store.dispatch(D().M.blockUser({ id: 1005, type: 1 })),
+      kick: () => store.dispatch(D().g8.kickUser({ groupId: 1002, userId: 1005 })),
+      edit: () => { const m = [...document.querySelectorAll('.message-item.isOut:not([hidden])')].pop(); if (m) store.dispatch(ON().editMessage(m.__mc, 'متن ویرایش‌شده ' + Date.now() % 1000)); },
+    };
+    for (const k of Object.keys(acts)) { const b = document.createElement('button'); b.id = 'mockAct-' + k; b.textContent = k; b.onclick = acts[k]; box.append(b); }
+    document.body.append(box);
+  };
+  if (new URLSearchParams(location.search).get('acts')) setTimeout(window.__mockActs, 300);
+  // Like Bale's MainRoutes handleEscShortcut (a window keydown listener): an open context menu is closed and nothing
+  // else; otherwise Esc closes the open chat (navigate to /chat, replace). __mockEscCloses counts chats closed this way.
+  window.__mockEscCloses = 0;
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (document.querySelector('[aria-label="message-menu"]')) { closeMenu(); return; }
+    if (!new URLSearchParams(location.search).get('uid') || document.querySelector('.MockDialogMenu')) window.__mockEscSearch = (window.__mockEscSearch || 0) + 1; // Bale: Esc opens the search page
+    if (location.pathname === '/chat' && new URLSearchParams(location.search).get('uid')) {
+      window.__mockEscCloses += 1;
+      history.replaceState(history.state, '', '/chat');
+      render();
+    }
+  });
+
+  // Bale's forward window (NewForward.modal.tsx; ForwardSearch.tsx in chunk 1291 module 32859; ForwardModalFooter.tsx,
+  // module 23868): a NewModal holding DialogSearch's search box, then either the folder tabs (every folder drawn side
+  // by side, the others out of view) whose rows are aria-label="forward-dialog-item" with a checkbox (a click toggles the
+  // chat), or, once something is typed, the search results (DialogShortItemFC > ListItem div[data-sentry-element=
+  // "DialogList"]; a click chooses the chat, clears the text and leaves search mode). Bale's window has no keys of its
+  // own. With chats chosen, a footer shows a caption box that gets the focus whenever the choice changes, and a document
+  // keydown listener forwards on Bale's send key (__mockSendKeys, default CtrlEnter) wherever the focus is, also while
+  // the results are shown (__mockForwardSends). Lists draw only the rows near the view, 50px each (Virtuoso-like; a
+  // timer redraws too, since a hidden tab gets no scroll events). Like Bale under 768px, the box is NOT focused on
+  // opening. With window.__mockForwardNarrow, the first typed letter opens a full-screen search sheet with its own box
+  // and the results, the first box being hidden; the sheet's box is not focused either.
+  const FW_NAMES = ['علی', 'گروه کاری', 'کانال خبر', 'مریم', 'رضا', 'زهرا', 'حسین', 'فاطمه', 'محمد', 'سارا', 'گروه خانواده', 'امیر', 'نرگس', 'کانال کتاب', 'مهدی', 'لیلا', 'حمید', 'گروه دانشگاه', 'مینا', 'جواد', 'سمیه', 'کانال ورزش', 'بهزاد', 'الهام', 'پویا', 'گروه همسایه‌ها', 'نیلوفر', 'کاوه', 'شیما', 'علی‌رضا', 'آرش', 'ریحانه', 'کانال آشپزی', 'یاسر', 'هانیه', 'گروه کوه', 'مجید', 'پریسا', 'سینا', 'علیرضا محمدی'];
+  function drawVirtual(sc, items, make) {
+    let inner = sc.querySelector(':scope > .VList');
+    if (!inner) { inner = document.createElement('div'); inner.className = 'VList'; inner.style.position = 'relative'; sc.append(inner); }
+    inner.style.height = items.length * 50 + 'px';
+    const from = Math.max(0, Math.floor((sc.scrollTop - 100) / 50));
+    const to = Math.min(items.length, Math.ceil((sc.scrollTop + (sc.clientHeight || 300) + 100) / 50));
+    const keep = new Set();
+    for (let i = from; i < to; i++) {
+      const key = items[i];
+      keep.add(key);
+      let r = Array.from(inner.children).find((c) => c.getAttribute('data-key') === key);
+      if (!r) { r = make(key); r.setAttribute('data-key', key); Object.assign(r.style, { position: 'absolute', left: 0, right: 0, height: '50px', boxSizing: 'border-box' }); inner.append(r); }
+      r.style.top = i * 50 + 'px';
+    }
+    Array.from(inner.children).forEach((r) => { if (!keep.has(r.getAttribute('data-key'))) r.remove(); });
+  }
+  function openForward() {
+    document.querySelectorAll('.MockForward, .MockFwSheet').forEach((n) => n.remove());
+    if (window.__mockFwKeys) document.removeEventListener('keydown', window.__mockFwKeys);
+    const chosen = [];
+    let searching = false;
+    const w = document.createElement('div'); w.className = 'MockForward'; w.setAttribute('role', 'dialog');
+    Object.assign(w.style, { position: 'fixed', top: '6vh', left: '50%', transform: 'translateX(-50%)', width: '360px', background: 'var(--color-neutrals-n-00, #fff)', border: '1px solid #ccd', borderRadius: '12px', zIndex: 40, padding: '10px', boxShadow: '0 10px 30px rgba(0,0,0,.25)' });
+    w.innerHTML = '<div class="Head">بازارسال به... <button class="X">×</button></div><div class="Body"><div class="SearchBox"><input placeholder="جستجو" style="width:100%;box-sizing:border-box;padding:6px"></div>'
+      + '<div class="Tabs" style="overflow:hidden;position:relative;height:300px"><div class="Track" style="display:flex;height:100%"><div class="Pane" data-folder="0" style="flex:0 0 100%;overflow-y:auto"></div><div class="Pane" data-folder="2" style="flex:0 0 100%;overflow-y:auto"></div></div></div>'
+      + '<div class="Results" style="height:300px;overflow-y:auto;display:none"></div><div class="Chips" style="font-size:12px;min-height:16px"></div>'
+      + '<div class="Foot" style="display:none;gap:6px;align-items:center"><textarea id="forward-caption-input" rows="1" placeholder="توضیح" style="flex:1"></textarea><button class="Send" aria-label="send-button-forward-messages">ارسال</button></div></div>';
+    const input = w.querySelector('.SearchBox input');
+    const panes = Array.from(w.querySelectorAll('.Pane'));
+    const results = w.querySelector('.Results');
+    const foot = w.querySelector('.Foot');
+    const caption = foot.querySelector('textarea');
+    const folderItems = { 0: FW_NAMES, 2: FW_NAMES.filter((n) => n.startsWith('گروه')) };
+    const folderRow = (name) => {
+      const r = document.createElement('div'); r.setAttribute('aria-label', 'forward-dialog-item'); r.setAttribute('data-sentry-element', 'DialogList');
+      r.style.padding = '12px 8px';
+      r.innerHTML = '<span class="Cb"></span> <span class="Nm"></span>'; r.querySelector('.Nm').textContent = name;
+      r.onclick = () => toggle(name);
+      return r;
+    };
+    const resultRow = (name) => {
+      const o = document.createElement('div'); o.setAttribute('data-sentry-component', 'DialogShortItemFC');
+      const r = document.createElement('div'); r.setAttribute('data-sentry-element', 'DialogList'); r.style.padding = '12px 8px'; r.style.height = '100%'; r.style.boxSizing = 'border-box';
+      r.textContent = name; r.onclick = () => choose(name);
+      o.append(r); return o;
+    };
+    const matches = (q) => FW_NAMES.filter((n) => n.includes(q.trim()));
+    function paint() {
+      panes.forEach((p) => drawVirtual(p, folderItems[p.getAttribute('data-folder')], folderRow));
+      w.querySelectorAll('[aria-label="forward-dialog-item"]').forEach((r) => { r.querySelector('.Cb').textContent = chosen.includes(r.querySelector('.Nm').textContent) ? '☑' : '☐'; });
+      w.querySelector('.Tabs').style.display = searching ? 'none' : '';
+      results.style.display = searching && !window.__mockForwardNarrow ? '' : 'none';
+      if (searching && !window.__mockForwardNarrow) drawVirtual(results, matches(input.value), resultRow);
+      const sh = document.querySelector('.MockFwSheet');
+      if (sh) drawVirtual(sh.querySelector('.Results'), matches(sh.querySelector('input').value), resultRow);
+      w.querySelector('.Chips').textContent = chosen.join('، ');
+      foot.style.display = chosen.length && !searching ? 'flex' : 'none';
+    }
+    function changed() { paint(); setTimeout(() => { if (foot.style.display !== 'none') caption.focus(); }, 0); }
+    function toggle(name) { const i = chosen.indexOf(name); if (i >= 0) chosen.splice(i, 1); else chosen.push(name); window.__mockForwardPicks = (window.__mockForwardPicks || 0) + 1; changed(); }
+    function choose(name) {
+      if (!chosen.includes(name)) chosen.push(name);
+      window.__mockForwardPicks = (window.__mockForwardPicks || 0) + 1;
+      input.value = ''; searching = false;
+      document.querySelectorAll('.MockFwSheet').forEach((n) => n.remove());
+      w.querySelector('.SearchBox').style.display = '';
+      changed();
+    }
+    w.querySelector('.X').onclick = () => close();
+    function close() { w.remove(); document.querySelectorAll('.MockFwSheet').forEach((n) => n.remove()); document.removeEventListener('keydown', window.__mockFwKeys); clearInterval(timer); }
+    input.addEventListener('input', () => {
+      searching = input.value.length > 0;
+      if (window.__mockForwardNarrow && input.value && !document.querySelector('.MockFwSheet')) {
+        const sh = document.createElement('div'); sh.className = 'MockFwSheet';
+        Object.assign(sh.style, { position: 'fixed', inset: '0', background: 'var(--color-neutrals-n-00, #fff)', zIndex: 50, padding: '10px' });
+        sh.innerHTML = '<input placeholder="جستجوی مخاطب" style="width:100%;box-sizing:border-box;padding:6px"><div class="Results" style="height:70vh;overflow-y:auto"></div>';
+        const si = sh.querySelector('input');
+        si.value = input.value;
+        si.addEventListener('input', () => paint());
+        document.body.append(sh);
+        w.querySelector('.SearchBox').style.display = 'none';
+      }
+      paint();
+    });
+    panes.concat([results]).forEach((p) => p.addEventListener('scroll', paint));
+    const timer = setInterval(() => { if (!w.isConnected) { clearInterval(timer); return; } paint(); }, 200);
+    function send() {
+      window.__mockForwardSends = (window.__mockForwardSends || []).concat([{ to: chosen.slice(), caption: caption.value }]);
+      // Like ForwardModalFooter: dispatch on.forwardMessages with the chosen chats (read at call time from the module).
+      const on = window.__mockRequire && window.__mockRequire('mock-msg-actions').on;
+      if (on) store.dispatch(on.forwardMessages({ destPeer: chosen.map((n) => { const c = CHATS.find((x) => x.name === n); return c ? peerOf(c.uid) : { id: 9999, type: 1 }; }), messages: [{ rid: 'r1', date: 1 }], fromPeer: { id: 1, type: 1 }, caption: caption.value || undefined }));
+      close();
+    }
+    foot.querySelector('.Send').onclick = send;
+    window.__mockFwKeys = (e) => {
+      const key = window.__mockSendKeys || 'CtrlEnter';
+      const hit = e.key === 'Enter' && ((key === 'CtrlEnter' && e.ctrlKey) || (key === 'ShiftEnter' && e.shiftKey) || (key === 'Enter' && !e.ctrlKey && !e.shiftKey));
+      if (hit && chosen.length) send();
+    };
+    document.addEventListener('keydown', window.__mockFwKeys);
+    document.body.append(w);
+    paint();
+    window.__mockForwardOpens = (window.__mockForwardOpens || 0) + 1;
+  }
+  window.__mockOpenForward = openForward;
+
+  function setSelectMode(on) {
+    selectMode = on;
+    if (!on) selected.clear();
+    paintSel();
+  }
+  function pick(i, shift) {
+    if (!selectMode) setSelectMode(true);
+    if (shift && lastPicked != null) {
+      const [a, b] = lastPicked < i ? [lastPicked, i] : [i, lastPicked];
+      for (let k = a; k <= b; k++) { if (selected.size >= 50) { toastMax(); break; } selected.add(k); }
+    } else if (selected.has(i)) selected.delete(i);
+    else if (selected.size >= 50) toastMax();
+    else selected.add(i);
+    lastPicked = i;
+    paintSel();
+  }
+  function toastMax() { window.__maxToasts = (window.__maxToasts || 0) + 1; }
+  function paintSel() {
+    const msgs = document.getElementById('msgs'); if (!msgs) return;
+    msgs.classList.toggle('selecting', selectMode);
+    msgs.querySelectorAll('.message-item').forEach((m) => {
+      const on = selected.has(Number(m.dataset.n));
+      m.classList.toggle('highlighted', on);
+      m.querySelector('[role=checkbox]').innerHTML = on ? '<svg width="11" height="11" viewBox="0 0 11 11"><path d="M2 6l2.5 2.5L9 3" stroke="#fff" fill="none" stroke-width="1.6"/></svg>' : '';
+    });
+    let bar = document.querySelector('[data-sentry-component="SelectedModeBarFC"]');
+    if (selectMode && !bar) {
+      bar = document.createElement('div'); bar.setAttribute('data-sentry-component', 'SelectedModeBarFC');
+      bar.innerHTML = '<span data-sentry-component="SelectedMessageCount"></span><button>لغو</button><button class="MockFwBtn">بازارسال</button>';
+      bar.querySelector('button').onclick = () => setSelectMode(false);
+      bar.querySelector('.MockFwBtn').onclick = () => openForward();
+      bar.__reactFiber$mock = { memoizedProps: {}, return: { memoizedProps: { get selectedMessages() { return Array.from(document.querySelectorAll('.message-item')).filter((m) => selected.has(Number(m.dataset.n))).map((m) => m.__mc); }, myId: 1, exPeerType: 1 }, return: providerFiber } };
+      main.insertBefore(bar, document.getElementById('composer'));
+    }
+    if (!selectMode && bar) bar.remove();
+    if (bar && selectMode) bar.firstChild.textContent = selected.size.toLocaleString('fa-IR') + ' پیام انتخاب شده';
+  }
+
+  // Sidebar: dialog list normally, search panel while the search box is focused.
+  const panel = document.getElementById('panel');
+  const search = document.getElementById('search');
+  let searching = false;
+  // One chat-list row, as Bale draws it.
+  function buildRow(c, virt) {
+        const it = document.createElement('div'); it.className = 'item' + (marked.has(c.uid) ? ' marked' : '');
+        if (virt) Object.assign(it.style, { height: '48px', boxSizing: 'border-box', padding: '12px 16px' });
+        // As on Bale (DialogItemWrapper > DialogItem): the row's component has {peer, id}; an inner element carries the
+        // React onContextMenu that opens Bale's chat menu at the event's position.
+        const inner = document.createElement('div'); inner.className = 'DialogInner'; inner.textContent = c.name; it.append(inner);
+        const pv = previewOf(LAST[c.uid]);
+        if (pv) { const line = document.createElement('p'); line.className = 'LastMsg'; line.textContent = pv; line.title = cutPreview(pv); line.style.cssText = 'margin:2px 0 0;font-size:12px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'; inner.append(line); }
+        inner.__reactProps$mock = { onContextMenu: (e) => { e.preventDefault(); openDialogMenu(c.uid, e.clientX, e.clientY); } };
+        if (unread.get(c.uid)) { const b = document.createElement('span'); b.className = 'count'; b.textContent = unread.get(c.uid); it.append(b); }
+        it.setAttribute('aria-label', 'dialog-item');
+        it.setAttribute('data-sentry-element', 'DialogList'); // Bale's ListItem, here the same element as the aria-label
+        it.__reactFiber$mock = { memoizedProps: {}, return: { memoizedProps: { peer: peerOf(c.uid), id: peerOf(c.uid).id }, return: providerFiber } };
+        it.onclick = () => navigate('/chat?uid=' + c.uid);
+        return it;
+  }
+  // Called by list-chunk.js's ScrollableDialogs stand-in with the dialogs it received (after the extension's filter).
+  window.__mockDrawRows = (el, dialogs) => {
+    const uidOf = (p) => String(Number(p.id) + (Number(p.type) === 2 ? 4294967296 : 0));
+    window.__mockDrawnDialogs = dialogs.length;
+    el.replaceChildren(...dialogs.map((d) => CHATS.find((c) => c.uid === uidOf(d.peer))).filter(Boolean).map((c) => buildRow(c, false)));
+  };
+  function renderPanel() {
+    buildState();
+    const keep = panel.scrollTop; // clearing the panel would reset its scroll position
+    if (!searching && window.__mockReactSearch) window.__mockReactSearch.clear(); // the search page closed: SearchResult unmounts
+    if (!searching && window.__mockReact) {
+      // The list drawn by React through Bale's chunk loading (list-chunk.js), so the extension's hook sees it.
+      if (window.__mockReact.host.parentNode !== panel) { panel.innerHTML = ''; panel.append(window.__mockReact.host); }
+      window.__mockReact.render(CHATS.filter((c) => inFolder(c.uid)).map((c) => ({ peer: peerOf(c.uid) })), folderNow);
+      return;
+    }
+    panel.innerHTML = '';
+    if (!searching) {
+      // ?virt=1: like Bale's react-virtuoso list, only the rows in view exist (panel 150px high, rows 48px).
+      const virt = new URLSearchParams(location.search).get('virt');
+      const shownChats = CHATS.filter((c) => inFolder(c.uid));
+      let from = 0, to = shownChats.length;
+      if (virt) {
+        Object.assign(panel.style, { flex: 'none', height: '150px' });
+        from = Math.floor(keep / 48); to = Math.min(shownChats.length, Math.ceil((keep + 150) / 48));
+        const pad = document.createElement('div'); pad.style.height = from * 48 + 'px'; panel.append(pad);
+      }
+      shownChats.slice(from, to).forEach((c) => panel.append(buildRow(c, virt)));
+      if (virt) { const pad = document.createElement('div'); pad.style.height = (shownChats.length - to) * 48 + 'px'; panel.append(pad); panel.scrollTop = keep; }
+      return;
+    }
+    // As Bale's SearchResult.tsx: a results element inside the sidebar panel (the hook's parentRef), a Virtuoso list whose
+    // entries ([data-index] wrappers) are section titles, a divider and rows; each row's div has a ListItem fiber above it
+    // with isFocused for the keyboard-highlighted row (Bale's isFocused / hoveredIndex). Like React, a row keeps its DOM
+    // node across renders, its __reactFiber$ stays the copy it was created with, and each render that changes the row
+    // swaps the current copy (the other one keeps the previous props); __reactProps$ always holds the current props.
+    if (!searchBox) { searchBox = document.createElement('div'); searchBox.setAttribute('data-sentry-component', 'SearchResult'); }
+    const q = search.value.trim();
+    // Bale's order (chunk 5334 `$g`, then SearchResult.tsx): matches newest first, then by match rank and, on equal
+    // rank, by the click count in fullDialogs.dialogClicks (the sort is stable).
+    const st = store.getState();
+    const dateOf = (c) => { const d = st.dialogsStore.shortDialogs.dialogsShort.get(peerOf(c.uid).id); return d ? d.date : 0; };
+    const clickOf = (c) => { const e = st.dialogsStore.fullDialogs.dialogClicks.find((x) => x.id === Number(c.uid)); return e ? e.value : 0; };
+    const rank = (c) => { const t = c.name.trim().toLowerCase(), w = t.replace(/^[^p{L}]+/u, '').split(/s+/); return t === q || w.some((x) => x.startsWith(q)) ? 0 : t.includes(q) ? 1 : 2; };
+    const hits = CHATS.filter((c) => !q || c.name.includes(q)).sort((a, b) => dateOf(b) - dateOf(a)).sort((a, b) => rank(a) === rank(b) ? clickOf(b) - clickOf(a) : rank(a) - rank(b));
+    window.__mockSearchOrder = hits.map((c) => c.name);
+    searchItems = [{ kind: 'title', text: 'گفت‌وگوها' }, ...hits.map((c) => ({ kind: 'chat', c })), { kind: 'title', text: 'نتایج سراسری' }, ...hits.slice(-2).map((c) => ({ kind: 'global', c })), { kind: 'divider' }, { kind: 'title', text: 'پیام‌ها' }, ...hits.slice(0, 2).map((c) => ({ kind: 'msg', c }))];
+    if (window.__mockReactSearch && new URLSearchParams(location.search).get('react') !== '0') {
+      // Drawn by real React (list-chunk.js), so the fibers behave exactly as React's; ?react=0 keeps the hand-made copy below.
+      const TYPES = { title: 0, divider: 1, chat: 2, global: 3, msg: 4 }; // SearchResult's item types
+      searchItems.forEach((x, i) => { x.type = TYPES[x.kind]; x.key = x.kind + ':' + (x.c ? x.c.uid : x.text || i); if (x.c) { x.onOpen = () => openResult(x.c); x.onMenu = (e) => { e.preventDefault(); openDialogMenu(x.c.uid, e.clientX, e.clientY); }; } });
+      window.__mockReactSearch.render(searchItems, panel);
+      panel.append(window.__mockReactSearch.host);
+      return;
+    }
+    const wraps = searchItems.map((x, i) => {
+      const key = x.kind + ':' + (x.c ? x.c.uid : x.text || i) + (x.kind === 'title' ? ':' + i : '');
+      let rec = searchEls.get(key);
+      if (!rec) {
+        const el = document.createElement('div');
+        el.className = 'item';
+        if (x.kind === 'title') { el.textContent = x.text; el.style.fontWeight = '700'; }
+        else if (x.kind === 'divider') { el.style.cssText = 'height:1px;background:var(--color-neutrals-n-30,#ddd);margin:4px 0;padding:0'; }
+        else { el.textContent = (x.kind === 'msg' ? 'پیام در ' : 'نتیجه: ') + x.c.name; el.onclick = () => openResult(x.c); }
+        if (x.kind === 'chat' || x.kind === 'global') el.setAttribute('data-sentry-element', 'DialogList'); // a chat row of the results: Dialog.tsx's ListItem, no aria-label
+        const A = { memoizedProps: null, return: null }, B = { memoizedProps: null, return: null };
+        A.alternate = B; B.alternate = A;
+        el.__reactFiber$mock = A;
+        rec = { el, A, B, cur: null, focused: null, wrap: document.createElement('div') };
+        rec.wrap.append(el);
+        searchEls.set(key, rec);
+      }
+      rec.wrap.setAttribute('data-index', String(i));
+      if (x.c) {
+        const focused = hovered === i;
+        if (focused !== rec.focused) { // a render of this row: swap the current copy
+          rec.focused = focused;
+          rec.cur = rec.cur === rec.A ? rec.B : rec.A;
+          const props = { className: 'item' + (focused ? ' focused' : ''), onContextMenu: (e) => { e.preventDefault(); openDialogMenu(x.c.uid, e.clientX, e.clientY); } };
+          rec.cur.memoizedProps = props;
+          rec.cur.return = { memoizedProps: { isFocused: focused }, return: { memoizedProps: { isHovered: focused, dialog: { peer: peerOf(x.c.uid) } }, return: providerFiber } };
+          rec.el.__reactProps$mock = props;
+          rec.el.className = props.className;
+        }
+        if (x.kind === 'msg') rec.el.__reactProps$mock = { className: rec.el.className };
+      }
+      return rec.wrap;
+    });
+    searchBox.replaceChildren(...wraps);
+    const box = searchBox;
+    panel.append(box);
+  }
+  // Bale's keyboard hook (module 81870), as far as it matters here: document keydown in the capture phase, acting only
+  // when document.activeElement is <body> or inside the parent element; ↑/↓ move hoveredIndex (from initialIndex 1),
+  // Enter opens the hovered item; both preventDefault + stopPropagation.
+  let searchItems = [], hovered, searchBox = null;
+  const searchEls = new Map();
+  window.__mockSearchOpens = [];
+  function openResult(c) { window.__mockSearchOpens.push(c.uid); search.value = ''; searching = false; hovered = undefined; search.blur(); navigate('/chat?uid=' + c.uid); renderPanel(); }
+  // Bale's hook: the first arrow puts the index on initialIndex (1); ↓ adds one and wraps from the last entry to 1; ↑
+  // subtracts one but never goes above 1; every entry counts, titles and dividers too. Enter opens the entry if it is a
+  // row. The index is not reset when the text changes.
+  document.addEventListener('keydown', (e) => {
+    const n = searchItems.length;
+    if (!searching || !n || searchBox === null && window.__mockReactSearch && new URLSearchParams(location.search).get('react') !== '0') return; // the React copy has its own hook
+    const a = document.activeElement;
+    if (a !== document.body && !panel.contains(a)) return;
+    let used = false;
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && hovered === undefined) { hovered = 1; used = true; }
+    else if (e.key === 'ArrowDown') { hovered = hovered >= n - 1 ? 1 : hovered + 1; used = true; }
+    else if (e.key === 'ArrowUp') { hovered = hovered <= 1 ? 1 : hovered - 1; used = true; }
+    else if (e.key === 'Enter') { const x = searchItems[hovered]; if (x && x.c) openResult(x.c); used = true; }
+    if (used) { e.preventDefault(); e.stopPropagation(); window.__mockSearchKeys = (window.__mockSearchKeys || 0) + 1; Promise.resolve().then(renderPanel); }
+  }, true);
+  // A hidden tab gets no scroll events (they fire with rendering), so the virtual list also checks the position by timer.
+  let virtTop = 0;
+  const virtCheck = () => { if (new URLSearchParams(location.search).get('virt') && !searching && panel.scrollTop !== virtTop) { virtTop = panel.scrollTop; renderPanel(); } };
+  panel.addEventListener('scroll', virtCheck);
+  setInterval(virtCheck, 40);
+  // React's root listener, as far as the mock needs it: a contextmenu event (trusted or dispatched) runs the nearest
+  // element's __reactProps$mock.onContextMenu.
+  document.addEventListener('contextmenu', (e) => {
+    for (let n = e.target; n && n !== document; n = n.parentNode) if (n.__reactProps$mock && n.__reactProps$mock.onContextMenu) { n.__reactProps$mock.onContextMenu(e); return; }
+  });
+  // Bale's chat-row menu (opened at the click), drawn with a z-index below the extension's unread view, to test that case.
+  window.__mockDialogMenus = [];
+  // Its shape is Bale's DialogMenu.new.tsx: ul ContextMenuFC > li MenuItem > div.MenuIconWrapper (svg) + p.Title.
+  function closeDialogMenu() { const m = document.querySelector('.MockDialogMenu'); if (m) m.remove(); const d = document.querySelector('.MockBackDrop'); if (d) d.remove(); }
+  function openDialogMenu(uid, x, y) {
+    closeDialogMenu();
+    window.__mockDialogMenus.push({ uid, x, y });
+    const m = document.createElement('ul'); m.className = 'MockDialogMenu'; m.setAttribute('role', 'menu'); m.dataset.uid = uid;
+    m.setAttribute('data-sentry-element', 'MenuWrapper'); m.setAttribute('data-sentry-component', 'ContextMenuFC'); m.setAttribute('data-sentry-source-file', 'DialogMenu.new.tsx');
+    Object.assign(m.style, { position: 'fixed', left: x + 'px', top: y + 'px', zIndex: '30', background: 'var(--color-neutrals-n-00, #fff)', boxShadow: '0 4px 18px rgba(0,0,0,.2)', borderRadius: '10px', padding: '6px 0', margin: '0', minWidth: '170px', listStyle: 'none' });
+    ['پروفایل', 'سنجاق کردن', 'بی‌صدا کردن', 'علامت خوانده‌شده', 'بایگانی'].forEach((t) => {
+      const i = document.createElement('li'); i.setAttribute('data-sentry-component', 'MenuItem'); i.setAttribute('data-sentry-source-file', 'Menu.tsx');
+      Object.assign(i.style, { display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 14px', cursor: 'pointer' });
+      const ic = document.createElement('div'); ic.className = 'MenuIconWrapper';
+      ic.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="7" stroke="currentColor" stroke-width="1.6"/></svg>';
+      const p = document.createElement('p'); p.className = 'Title'; p.style.margin = '0'; p.textContent = t;
+      i.append(ic, p);
+      i.onclick = () => { window.__mockDialogMenuClicks = (window.__mockDialogMenuClicks || []).concat(t + ':' + uid); closeDialogMenu(); };
+      m.append(i);
+    });
+    // NewContextMenuManager: an empty backdrop over the window beside the menu; React's onClick on it closes the menu.
+    const bd = document.createElement('div'); bd.className = 'MockBackDrop';
+    Object.assign(bd.style, { position: 'fixed', inset: '0', zIndex: '29' });
+    bd.__reactProps$mock = { onClick: () => { window.__mockBackdropCloses = (window.__mockBackdropCloses || 0) + 1; closeDialogMenu(); } };
+    bd.addEventListener('click', (e) => bd.__reactProps$mock.onClick(e));
+    document.body.append(bd, m);
+  }
+  document.addEventListener('mousedown', (e) => { if (!e.target.closest('.MockDialogMenu')) closeDialogMenu(); }, true);
+  // Bale's chat-header ⋮ menu: MenuManager.tsx (index module 13855) portals a fixed div (z-index 15, at the click) >
+  // ul.MenuWrapper[data-testid=menu-wrapper] > li[data-sentry-component=MenuItem] > div.MenuIconWrapper svg + p.Title.
+  // Document listeners (capture: click, mousedown, touchstart) close it on any event outside that div and stop it there;
+  // Esc does nothing to it. __mockMoreMenus, __mockMoreClicks, __mockMoreCloses.
+  window.__mockMoreMenus = 0; window.__mockMoreCloses = 0;
+  let moreWrap = null;
+  function closeMoreMenu() { if (moreWrap) { moreWrap.remove(); moreWrap = null; window.__mockMoreCloses++; } }
+  function openMoreMenu(x, y) {
+    if (moreWrap) return;
+    setTimeout(() => { // React renders after the click handler
+      window.__mockMoreMenus++;
+      moreWrap = document.createElement('div');
+      Object.assign(moreWrap.style, { position: 'fixed', zIndex: '15', width: 'fit-content', top: y + 'px', insetInlineEnd: (innerWidth - x) + 'px' });
+      const ul = document.createElement('ul'); ul.className = 'MenuWrapper_m1'; ul.dataset.testid = 'menu-wrapper'; ul.style.direction = 'rtl';
+      Object.assign(ul.style, { background: 'var(--color-neutrals-n-00, #fff)', boxShadow: '0 4px 18px rgba(0,0,0,.2)', borderRadius: '10px', padding: '6px 0', margin: '0', minWidth: '200px', listStyle: 'none' });
+      [['رفتن به اولین پیام', () => store.dispatch({ type: 'History/GotoFirstMessage' })], ['پاک کردن تاریخچه'], ['مسدود کردن', null, '#e5484d'], ['گزارش تخلف'], ['حذف گفت‌وگو']].forEach(([t, run, color]) => {
+        const i = document.createElement('li'); i.className = 'MenuItemWrapper_m1'; i.setAttribute('data-sentry-component', 'MenuItem'); i.setAttribute('data-sentry-source-file', 'Menu.tsx');
+        Object.assign(i.style, { display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 14px', cursor: 'pointer' });
+        const ic = document.createElement('div'); ic.className = 'MenuIconWrapper_m1';
+        ic.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="5" y="5" width="14" height="14" rx="3" stroke="currentColor" stroke-width="1.6"/></svg>';
+        const p = document.createElement('p'); p.className = 'Title_m1'; p.style.margin = '0'; if (color) p.style.color = color; p.textContent = t;
+        i.append(ic, p);
+        i.onclick = () => { window.__mockMoreClicks = (window.__mockMoreClicks || []).concat(t); if (run) run(); closeMoreMenu(); };
+        ul.append(i);
+      });
+      moreWrap.append(ul);
+      document.body.append(moreWrap);
+    }, 0);
+  }
+  ['click', 'mousedown', 'touchstart'].forEach((t) => document.addEventListener(t, (e) => { if (moreWrap && !moreWrap.contains(e.target)) { closeMoreMenu(); e.stopPropagation(); } }, true));
+  search.addEventListener('focus', () => { if (!searching) store.dispatch({ type: 'Dialogs/GetDialogClicks' }); searching = true; renderPanel(); });
+  search.addEventListener('input', () => { renderPanel(); });
+  search.addEventListener('keydown', (e) => { if (e.key === 'Escape') { search.value = ''; searching = false; search.blur(); renderPanel(); } });
+  // ---- Bale's attachment window, opened to edit a photo's caption (AttachmentModal.tsx in the ModalManager chunk) ----
+  // The window is centred text (as the owner saw the caption), the textarea sits in a TextField fieldset, and the
+  // MediaAttachment props {attachments, onConfirm, onKeyDown} are a few fibers up. Its key handler stands for the one
+  // that fails on his page: it sends on plain Enter only, whatever the send-key setting says. __mockCaptionOpen().
+  window.__mockCaptionConfirms = 0;
+  window.__mockCaptionOpen = (text) => {
+    document.querySelector('.MockAttachment')?.remove();
+    const w = document.createElement('div');
+    w.className = 'MockAttachment';
+    w.style.cssText = 'position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35)';
+    w.innerHTML = '<div style="width:420px;background:var(--color-neutrals-n-00);border-radius:14px;padding:16px;text-align:center"><div style="height:120px;background:#9bd;border-radius:10px;margin-bottom:12px"></div><fieldset class="field-wrapper Qzcy34" style="border:1px solid var(--color-neutrals-n-30);border-radius:10px;margin:0;padding:6px"><div class="r0EnE3"><div class="ioqO5r"><textarea class="QWNskX" id="زیرنویس" aria-label="زیرنویس" dir="auto" rows="3" style="width:100%;box-sizing:border-box;border:0;background:none;color:inherit;font:inherit;resize:none;text-align:inherit"></textarea></div></div></fieldset><button class="MockCaptionSend" style="margin-top:10px">ارسال</button></div>';
+    document.body.append(w);
+    const ta = w.querySelector('textarea');
+    ta.value = text == null ? 'زیرنویس عکس' + String.fromCharCode(10) + 'English line' : text;
+    const confirm = () => { window.__mockCaptionConfirms += 1; w.remove(); };
+    const onKeyDown = (e) => { if (e.key === 'Enter' && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); confirm(); } };
+    const media = { memoizedProps: { attachments: [{ type: 'photo' }], onConfirm: confirm, onKeyDown }, return: providerFiber };
+    ta.__reactFiber$mock = { memoizedProps: { onKeyDown }, return: { memoizedProps: {}, return: { memoizedProps: { label: 'زیرنویس' }, return: media } } };
+    ta.addEventListener('keydown', onKeyDown);
+    w.querySelector('.MockCaptionSend').onclick = confirm;
+    return ta;
+  };
+  // ---- The same window below 768px: PhoneMediaPreviewModal > PhoneMediaPreviewFooter (PhoneMediaPreview.tsx) ----
+  // Bale's caption box there has the class map's `Input` (text-align:center; height:22px) and NO key handler at all, so
+  // Ctrl+Enter does nothing and Enter adds a line. Its fiber: textarea props {className, placeholder, value, onChange}
+  // → TextareaAutosize → footer props {attachments, onConfirm, caption} → PhoneMediaPreviewModal → AttachmentModalFC.
+  // __mockCaptionPhone(); sends land in __mockCaptionConfirms. Neither window focuses its box (as on his page).
+  window.__mockCaptionPhone = (text) => {
+    document.querySelector('.MockAttachment')?.remove();
+    const w = document.createElement('div');
+    w.className = 'MockAttachment';
+    w.style.cssText = 'position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:#111';
+    w.innerHTML = '<style>.EmLDhO{resize:none;min-width:0;color:#fff;text-align:center;background-color:transparent;border:none;outline:none;flex:1;padding:0 12px;overflow:auto;font:inherit;line-height:22px}</style><div style="flex:1;background:#357"></div><div class="BgpMvJ" style="display:flex;flex-direction:column;padding:12px 0;background:rgba(0,0,0,.6)"><div class="FMLZOv" style="display:flex;flex-direction:column;align-items:flex-start;width:100%;box-sizing:border-box;min-height:48px;padding:0 12px"><div class="wMj3h1" style="display:flex;gap:8px;width:100%;align-items:center"><div class="NeF5wn MockCaptionSend" style="width:36px;height:36px;border-radius:50%;background:#00b894"></div><textarea class="EmLDhO" placeholder="توضیحات" rows="3" style="height:66px"></textarea></div></div></div>';
+    document.body.append(w);
+    const ta = w.querySelector('textarea');
+    ta.value = text == null ? 'زیرنویس عکس' + String.fromCharCode(10) + 'English line' : text;
+    const confirm = () => { window.__mockCaptionConfirms += 1; w.remove(); };
+    const modal = { memoizedProps: { attachments: [{ type: 'photo' }], onConfirm: confirm, onCaptionChange: () => {} }, return: { memoizedProps: { 'data-sentry-component': 'AttachmentModalFC' }, return: providerFiber } };
+    const footer = { memoizedProps: { attachments: [{ type: 'photo' }], onConfirm: confirm, caption: ta.value }, return: { memoizedProps: {}, return: modal } };
+    ta.__reactFiber$mock = { memoizedProps: { className: 'EmLDhO', placeholder: 'توضیحات', onChange: () => {} }, return: { memoizedProps: { maxRows: 7 }, return: footer } };
+    w.querySelector('.MockCaptionSend').onclick = confirm;
+    return ta;
+  };
+  // ?demo=switcher|select|peek|work : seed sample visits and open that view (for screenshots).
+  const demo = new URLSearchParams(location.search).get('demo');
+  if (demo) {
+    const now = Date.now();
+    const seed = [['1004', 3], ['1007', 12], ['4294968298', 40], ['1005', 95], ['4294968299', 60 * 26], ['1001', 60 * 50]].map(([uid, min], i) => {
+      const c = CHATS.find((x) => x.uid === uid);
+      return { key: uid, uid, name: c.name, avatar: c.avatar, lastVisit: now - min * 60000, visits: 1 + i };
+    });
+    localStorage.setItem('mock-chrome-storage:recentChats.items', JSON.stringify(seed));
+    if (demo === 'work') localStorage.setItem('mock-chrome-storage:workMode.on', 'true'); // work mode on from the start
+    history.replaceState({ usr: null, key: 'default', idx: 0 }, '', '/chat?uid=1006');
+    window.addEventListener('load', () => setTimeout(() => {
+      if (demo === 'switcher') document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'q', code: 'KeyQ', ctrlKey: true, bubbles: true }));
+      if (demo === 'caption') window.__mockCaptionPhone();
+      if (demo === 'video') window.__mockVideo(true);
+      if (demo === 'select') { setSelectMode(true); [52, 53, 54, 56, 57].forEach((n) => selected.add(n)); paintSel(); }
+    }, 400));
+  }
+  window.__mockRenderPanel = renderPanel;
+  renderTabs(); renderPanel();
+  render();
+</script>
+<script src="/mock/rspack-runtime.js"></script>
+<script src="/mock/list-chunk.js"></script>
+<script src="/mock/chrome-shim.js"></script>
+<script src="/ext/src/core/core.js"></script>
+<script src="/ext/src/core/menu.js"></script>
+<script src="/ext/src/core/jalali.js"></script>
+<script src="/ext/src/core/datepicker.js"></script>
+<script src="/ext/src/features/recent-chats/history.js"></script>
+<script src="/ext/src/features/recent-chats/recent-chats.js"></script>
+<script src="/ext/src/features/messages/messages.js"></script>
+<script src="/ext/src/features/compose/md-to-bale.js"></script>
+<script src="/ext/src/features/compose/compose.js"></script>
+<script src="/ext/src/features/peek/peek.js"></script>
+<script src="/ext/src/features/peek/peek-main.js"></script>
+<script src="/ext/src/features/unread-here/unread-here.js"></script>
+<script src="/ext/src/features/unread-here/unread-main.js"></script>
+<script src="/ext/src/core/nav-main.js"></script>
+<script src="/ext/src/core/data-main.js"></script>
+<script src="/ext/src/features/search-keys/search-keys-main.js"></script>
+<script src="/ext/src/features/chat-pin/chat-main.js"></script>
+<script src="/ext/src/features/caption/caption-main.js"></script>
+<script src="/ext/src/features/audio-bar/audio-main.js"></script>
+<script src="/ext/src/features/file-drag/file-drag-main.js"></script>
+<script src="/ext/src/features/voice-text/voice-main.js"></script>
+<script src="/ext/src/features/search-order/search-order-main.js"></script>
+<script src="/ext/src/features/undo/undo-main.js"></script>
+<script src="/ext/src/features/list-guard/list-guard-main.js"></script>
+<script src="/ext/src/features/emoji-keys/emoji-main.js"></script>
+<script src="/mock/emoji-mock.js"></script>
+<script src="/ext/src/features/search-order/search-order.js"></script>
+<script src="/ext/src/features/unread-filter/unread-filter.js"></script>
+<script src="/ext/src/features/work-mode/work-mode.js"></script>
+<script src="/ext/src/features/snippets/snippets.js"></script>
+<script src="/ext/src/features/favorites/favorites.js"></script>
+<script src="/ext/src/features/notes/notes.js"></script>
+<script src="/ext/src/features/chat-pin/chat-pin.js"></script>
+<script src="/ext/src/features/chat-start/chat-start.js"></script>
+<script src="/ext/src/features/forward/forward-focus.js"></script>
+<script src="/ext/src/features/forward/forward-keys.js"></script>
+<script src="/ext/src/features/saved/saved.js"></script>
+<script src="/ext/src/features/chat-colors/chat-colors.js"></script>
+<script src="/ext/src/features/copy-text/format.js"></script>
+<script src="/ext/src/features/copy-text/copy-text.js"></script>
+<script src="/ext/src/features/copy-name/copy-name.js"></script>
+<script src="/ext/src/features/privacy/privacy.js"></script>
+<script src="/ext/src/features/reminders/when.js"></script>
+<script src="/ext/src/features/reminders/reminders.js"></script>
+<script src="/ext/src/features/tasks/list.js"></script>
+<script src="/ext/src/features/tasks/tasks.js"></script>
+<script src="/ext/src/features/full-date/fulldate.js"></script>
+<script src="/ext/src/features/full-date/full-date.js"></script>
+<script src="/ext/src/features/keys/menu-keys.js"></script>
+<script src="/ext/src/features/keys/palette.js"></script>
+<script src="/ext/src/features/list-keys/list-keys.js"></script>
+<script src="/ext/src/features/list-guard/list-guard.js"></script>
+<script src="/ext/src/features/keys/msg-keys.js"></script>
+<script src="/ext/src/features/keys/nav-keys.js"></script>
+<script src="/ext/src/features/keys/win-keys.js"></script>
+<script src="/ext/src/features/audio-bar/audio-bar.js"></script>
+<script src="/ext/src/features/video-seek/video-seek.js"></script>
+<script src="/ext/src/features/file-drag/file-drag.js"></script>
+<script src="/ext/src/features/voice-text/voice-text.js"></script>
+<script src="/ext/src/features/undo/undo.js"></script>
+<script src="/ext/src/features/undo/toast-lift.js"></script>
+<script src="/ext/src/features/attach/attach.js"></script>
+<script src="/ext/src/features/emoji-keys/emoji-keys.js"></script>
+<script src="/ext/src/features/date-jump/month.js"></script>
+<script src="/ext/src/features/date-jump/date-jump.js"></script>
+<script src="/ext/src/features/about/about.js"></script>
+</body>
+</html>

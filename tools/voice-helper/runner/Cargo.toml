@@ -1,0 +1,15 @@
+[package]
+name = "tinyasr-runner"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+description = "A small CLI over tinyasr for the BalePatch voice helper: 16 kHz mono f32 samples on stdin, JSON lines of words on stdout."
+
+[dependencies]
+# Telegram's tinyasr (GPL-3.0-or-later), pinned to the commit this runner was tested with.
+tinyasr = { git = "https://github.com/dkaraush/tinyasr", rev = "42d8e11e13653f73c99978521de1c5dd145d0332" }
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = true

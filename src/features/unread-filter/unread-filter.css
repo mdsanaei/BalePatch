@@ -1,0 +1,39 @@
+/* BalePatch — unread-only list laid over Bale's chat list (Alt+U). Row styles are shared (recent-chats.css). */
+.bp-uf {
+  position: fixed; z-index: 40; display: flex; flex-direction: column;
+  background: var(--bp-bg); border-top: 2px solid var(--bp-primary);
+}
+.bp-uf-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 10px 8px 14px; border-bottom: 1px solid var(--bp-line);
+}
+.bp-uf-title { font-size: 14px; font-weight: 700; color: var(--bp-primary); }
+.bp-uf-list { flex: 1; overflow-y: auto; }
+.bp-uf-row:hover, .bp-uf-row:focus-visible { background: var(--bp-soft); }
+.bp-uf-row.bp-current { background: color-mix(in srgb, var(--bp-primary) 12%, var(--bp-bg)); }
+.bp-uf-count {
+  flex: none; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px;
+  background: var(--bp-primary); color: #fff; font-size: 12px; font-weight: 600;
+  display: flex; align-items: center; justify-content: center;
+}
+.bp-uf-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--bp-primary); }
+.bp-uf-empty { padding: 28px 16px; text-align: center; color: var(--bp-sub); font-size: 14px; }
+.bp-uf-foot { padding: 8px 14px; border-top: 1px solid var(--bp-line); font-size: 12px; color: var(--bp-sub); }
+/* pinned chats keep Bale's order at the top of the view, with a pin mark beside the count */
+.bp-uf-pin { flex: none; display: inline-flex; color: var(--bp-sub); opacity: .75; }
+
+/* While Bale's own chat menu, opened from a row of this view, would be drawn under it. */
+.bp-uf.bp-uf-low { z-index: 0 !important; }
+
+/* Name and time on one line, the last message under them on one line (0.4.21: shared by the unread list and work mode). */
+.bp-uf-line { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.bp-uf-line .bp-name { flex: 1; min-width: 0; }
+.bp-uf-time { flex: none; font-size: 11.5px; color: var(--bp-sub); white-space: nowrap; }
+.bp-uf-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; unicode-bidi: plaintext; }
+.bp-uf-row.bp-current .bp-uf-sub { color: var(--bp-primary); }
+/* Work mode: the same view, a calmer header (Bale's list colours, a thin green edge kept). */
+.bp-uf.bp-uf-work .bp-uf-title { color: var(--bp-text); }
+.bp-uf.bp-uf-work .bp-uf-title::before {
+  content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-inline-end: 7px;
+  background: var(--bp-primary); vertical-align: middle;
+}

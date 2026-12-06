@@ -1,0 +1,18 @@
+/* BalePatch — selected messages.
+   In Bale's code each message is div.message-item (aria-label="message-item") and its tick is a direct child
+   div[role="checkbox"] that holds an icon only while the message is selected. Bale's own "selected" class is a
+   hashed CSS-module name, so the selected state is read from the tick instead. */
+
+.message-item:has(> [role="checkbox"] > *) {
+  background: color-mix(in srgb, var(--color-primary-p-50, #00b894) 26%, transparent) !important;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-primary-p-50, #00b894) 70%, transparent) !important;
+  border-radius: 12px;
+}
+.message-item > [role="checkbox"]:not(:empty) {
+  transform: scale(1.2);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary-p-50, #00b894) 35%, transparent);
+  border-radius: 50%;
+}
+
+/* While dragging across messages to select them, the browser should not start selecting text. */
+html.bp-dragselect, html.bp-dragselect * { user-select: none !important; cursor: ns-resize !important; }

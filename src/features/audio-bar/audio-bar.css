@@ -1,0 +1,75 @@
+/* Bale's audio bar (audio-main.js): skip buttons, a seek layer over its thin line, and the speed label and panel. */
+
+/* ---- −10, −3 and +10 seconds, in Bale's Transport beside ⏮ ▶ ⏭ ---- */
+.bp-ab-skip {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 30px; height: 30px; margin: 0 1px; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; cursor: pointer; color: var(--color-primary-p-50, #00b894);
+}
+.bp-ab-skip:hover { background: color-mix(in srgb, var(--color-primary-p-50, #00b894) 13%, transparent); }
+.bp-ab-skip:active { transform: scale(.92); }
+.bp-ab-skip:focus-visible { outline: 2px solid var(--color-primary-p-50, #00b894); outline-offset: 1px; }
+.bp-ab-skip svg { display: block; pointer-events: none; }
+
+/* ---- the seek layer: invisible over Bale's 3px line until the pointer comes, then a 9px bar (1.5× the 6px of 0.4.29, owner 2026-12-01) with a handle ---- */
+[data-bp-ab] { position: relative; }
+.bp-ab-seek {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 14px; z-index: 3;
+  cursor: pointer; direction: ltr; touch-action: none; user-select: none;
+}
+.bp-ab-track {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 4px; overflow: hidden;
+  background: transparent; transition: height .12s ease, bottom .12s ease, background-color .12s ease;
+}
+.bp-ab-fill {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 0;
+  background: var(--color-primary-p-50, #00b894); opacity: 0; transition: opacity .12s ease;
+}
+.bp-ab-thumb {
+  position: absolute; bottom: 6.5px; left: 0; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--color-primary-p-50, #00b894); border: 2px solid var(--color-neutrals-n-00, #fff);
+  box-shadow: 0 1px 4px rgba(9, 30, 66, .35); transform: translate(-50%, 50%) scale(0);
+  transition: transform .12s ease; pointer-events: none; box-sizing: border-box;
+}
+.bp-ab-tip {
+  display: none; position: absolute; bottom: 20px; left: 0; transform: translateX(-50%);
+  background: rgba(9, 30, 66, .9); color: #fff; font: 600 11px/1.6 Tahoma, sans-serif; white-space: nowrap;
+  padding: 1px 7px; border-radius: 6px; pointer-events: none; direction: ltr;
+}
+[data-bp-ab][data-bp-ab-hot] > .bp-ab-seek .bp-ab-track {
+  height: 9px; bottom: 2px; border-radius: 5px; background: var(--color-neutrals-n-50, #dfe1e6);
+}
+[data-bp-ab][data-bp-ab-hot] > .bp-ab-seek .bp-ab-fill { opacity: 1; }
+[data-bp-ab][data-bp-ab-hot] > .bp-ab-seek .bp-ab-thumb { transform: translate(-50%, 50%) scale(1); }
+.bp-ab-seek.bp-drag .bp-ab-thumb { transform: translate(-50%, 50%) scale(1.15) !important; transition: none; }
+.bp-ab-seek.bp-drag .bp-ab-fill, .bp-ab-seek.bp-drag .bp-ab-thumb { transition: none; }
+[data-bp-ab][data-bp-ab-hot] > [data-bp-ab-line] { opacity: 0; }
+
+/* ---- speed: Bale's icon replaced by the exact value ---- */
+[data-bp-ab-speed] { width: auto !important; min-width: 24px; display: inline-flex !important; align-items: center; justify-content: center; }
+[data-bp-ab-speed] > svg { display: none !important; }
+.bp-ab-rate {
+  display: inline-block; min-width: 28px; padding: 0 4px; box-sizing: border-box;
+  border: 1.5px solid var(--color-neutrals-n-300, #5e6c84); border-radius: 5px;
+  color: var(--color-neutrals-n-300, #5e6c84); font: 700 11px/17px Tahoma, Arial, sans-serif;
+  text-align: center; direction: ltr; cursor: pointer; user-select: none; white-space: nowrap;
+}
+.bp-ab-rate[data-bp-on] { border-color: var(--color-primary-p-50, #00b894); color: var(--color-primary-p-50, #00b894); }
+[data-bp-ab-speed]:hover .bp-ab-rate { background: color-mix(in srgb, var(--color-primary-p-50, #00b894) 12%, transparent); }
+
+.bp-ab-speedpop {
+  position: fixed; z-index: 2147483000; width: 236px; padding: 10px 12px 12px;
+  background: var(--bp-bg); border: 1px solid var(--bp-line); border-radius: 12px;
+  box-shadow: 0 8px 28px rgba(9, 30, 66, .22); font-size: 13px;
+}
+.bp-ab-sp-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; color: var(--bp-sub); }
+.bp-ab-sp-val { font: 700 18px/1.2 Tahoma, Arial, sans-serif; color: var(--bp-primary); }
+.bp-ab-sp-range { width: 100%; margin: 4px 0 0; accent-color: var(--bp-primary); cursor: pointer; }
+.bp-ab-sp-scale { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--bp-sub); margin: 0 2px 8px; }
+.bp-ab-sp-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.bp-ab-sp-chips button {
+  padding: 5px 0; border: 1px solid var(--bp-line); border-radius: 8px; background: var(--bp-soft);
+  color: var(--bp-text); font: 600 11.5px Tahoma, Arial, sans-serif; cursor: pointer; white-space: nowrap;
+}
+.bp-ab-sp-chips button:hover { border-color: var(--bp-primary); }
+.bp-ab-sp-chips button[data-bp-on] { background: var(--bp-primary); border-color: var(--bp-primary); color: #fff; }

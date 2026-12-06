@@ -1,0 +1,10 @@
+/* The key hint shown above Bale's emoji panel while emoji mode (Alt+E) is on. */
+.bp-ek-hint {
+  position: fixed; z-index: 2147482995; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 10px; white-space: nowrap; max-width: calc(100vw - 12px); overflow: hidden;
+  padding: 5px 12px; border-radius: 999px; font-size: 12px; line-height: 1.6;
+  color: #f4f6fa; background: rgba(24, 30, 41, .94); box-shadow: 0 6px 18px rgba(9, 16, 30, .25);
+  pointer-events: none; animation: bp-ek-in .18s ease-out both;
+}
+.bp-ek-hint .bp-ek-q { color: #00b894; font-weight: 700; }
+@keyframes bp-ek-in { from { opacity: 0; transform: translate(-50%, 6px); } to { opacity: 1; transform: translate(-50%, 0); } }

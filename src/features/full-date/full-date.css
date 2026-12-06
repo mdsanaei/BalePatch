@@ -1,0 +1,8 @@
+/* BalePatch — the full date on Bale's date labels (full-date.js). Bale's own text is hidden and ours drawn in its place. */
+p[data-bp-full] { font-size: 0 !important; white-space: nowrap; }
+p[data-bp-full]::after {
+  content: attr(data-bp-full);
+  font-size: var(--bp-fs, 13px);
+  direction: rtl;
+  unicode-bidi: isolate;
+}

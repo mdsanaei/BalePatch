@@ -1,0 +1,168 @@
+{
+  "manifest_version": 3,
+  "name": "BalePatch",
+  "version": "0.4.53",
+  "description": "افزونهٔ غیررسمی و متن‌باز برای بلهٔ وب: میان‌برها، فهرست‌های بهتر، یادداشت و کار روی پیام، بازگردانی، متن صوتی روی همین رایانه.",
+  "minimum_chrome_version": "111",
+  "permissions": [
+    "storage",
+    "alarms",
+    "notifications",
+    "downloads",
+    "downloads.ui",
+    "nativeMessaging"
+  ],
+  "host_permissions": [
+    "https://web.bale.ai/*"
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "src/features/file-drag/drag-frame.html",
+        "src/features/file-drag/drag-frame.js"
+      ],
+      "matches": [
+        "https://web.bale.ai/*"
+      ]
+    }
+  ],
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  "action": {
+    "default_popup": "src/popup/popup.html",
+    "default_title": "BalePatch",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://web.bale.ai/*"
+      ],
+      "js": [
+        "src/core/core.js",
+        "src/core/menu.js",
+        "src/core/jalali.js",
+        "src/core/datepicker.js",
+        "src/features/recent-chats/history.js",
+        "src/features/recent-chats/recent-chats.js",
+        "src/features/messages/messages.js",
+        "src/features/compose/md-to-bale.js",
+        "src/features/compose/compose.js",
+        "src/features/peek/peek.js",
+        "src/features/unread-here/unread-here.js",
+        "src/features/unread-filter/unread-filter.js",
+        "src/features/work-mode/work-mode.js",
+        "src/features/snippets/snippets.js",
+        "src/features/favorites/favorites.js",
+        "src/features/notes/notes.js",
+        "src/features/chat-pin/chat-pin.js",
+        "src/features/chat-start/chat-start.js",
+        "src/features/forward/forward-focus.js",
+        "src/features/forward/forward-keys.js",
+        "src/features/saved/saved.js",
+        "src/features/chat-colors/chat-colors.js",
+        "src/features/copy-text/format.js",
+        "src/features/copy-text/copy-text.js",
+        "src/features/copy-name/copy-name.js",
+        "src/features/privacy/privacy.js",
+        "src/features/reminders/when.js",
+        "src/features/reminders/reminders.js",
+        "src/features/tasks/list.js",
+        "src/features/tasks/tasks.js",
+        "src/features/full-date/fulldate.js",
+        "src/features/full-date/full-date.js",
+        "src/features/keys/menu-keys.js",
+        "src/features/keys/palette.js",
+        "src/features/list-keys/list-keys.js",
+        "src/features/list-guard/list-guard.js",
+        "src/features/keys/msg-keys.js",
+        "src/features/keys/nav-keys.js",
+        "src/features/keys/win-keys.js",
+        "src/features/audio-bar/audio-bar.js",
+        "src/features/video-seek/video-seek.js",
+        "src/features/file-drag/file-drag.js",
+        "src/features/voice-text/voice-text.js",
+        "src/features/search-order/search-order.js",
+        "src/features/undo/undo.js",
+        "src/features/undo/toast-lift.js",
+        "src/features/attach/attach.js",
+        "src/features/emoji-keys/emoji-keys.js",
+        "src/features/date-jump/month.js",
+        "src/features/date-jump/date-jump.js",
+        "src/features/about/about.js"
+      ],
+      "css": [
+        "src/core/core.css",
+        "src/core/datepicker.css",
+        "src/features/recent-chats/recent-chats.css",
+        "src/features/messages/messages.css",
+        "src/features/peek/peek.css",
+        "src/features/unread-here/unread-here.css",
+        "src/features/unread-filter/unread-filter.css",
+        "src/features/snippets/snippets.css",
+        "src/features/favorites/favorites.css",
+        "src/features/notes/notes.css",
+        "src/features/chat-colors/chat-colors.css",
+        "src/features/full-date/full-date.css",
+        "src/features/search-keys/search-keys.css",
+        "src/features/keys/keys.css",
+        "src/features/copy-text/copy-text.css",
+        "src/features/privacy/privacy.css",
+        "src/features/reminders/reminders.css",
+        "src/features/tasks/tasks.css",
+        "src/features/about/about.css",
+        "src/features/caption/caption.css",
+        "src/features/audio-bar/audio-bar.css",
+        "src/features/video-seek/video-seek.css",
+        "src/features/undo/undo.css",
+        "src/features/emoji-keys/emoji-keys.css",
+        "src/features/date-jump/date-jump.css",
+        "src/features/voice-text/voice-text.css"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://web.bale.ai/*"
+      ],
+      "js": [
+        "src/core/nav-main.js",
+        "src/core/data-main.js",
+        "src/features/peek/peek-main.js",
+        "src/features/unread-here/unread-main.js",
+        "src/features/search-keys/search-keys-main.js",
+        "src/features/chat-pin/chat-main.js",
+        "src/features/caption/caption-main.js",
+        "src/features/audio-bar/audio-main.js",
+        "src/features/file-drag/file-drag-main.js",
+        "src/features/voice-text/voice-main.js",
+        "src/features/search-order/search-order-main.js",
+        "src/features/undo/undo-main.js",
+        "src/features/list-guard/list-guard-main.js",
+        "src/features/emoji-keys/emoji-main.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://web.bale.ai/*"
+      ],
+      "js": [
+        "src/features/list-filter/list-filter-main.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_start"
+    }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

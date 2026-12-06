@@ -1,0 +1,92 @@
+/* «رفتن به تاریخ»: the month calendar under the chat header. Bale's theme colours through the --bp-* variables (core.css),
+   so it follows light and dark; days with messages are a green tile with a dot, today a ring, future days faded. */
+.bp-dj {
+  position: fixed; z-index: 2147482980; width: 360px; box-sizing: border-box;
+  padding: 12px 12px 10px; border-radius: 18px;
+  background: var(--bp-bg); color: var(--bp-text);
+  border: 1px solid var(--bp-line);
+  box-shadow: 0 18px 44px rgba(9, 30, 66, .22), 0 3px 8px rgba(9, 30, 66, .12);
+  font-size: 13px; line-height: 1.5;
+  animation: bp-dj-in .2s cubic-bezier(.2, .9, .3, 1.15) both;
+}
+@keyframes bp-dj-in { from { opacity: 0; transform: translateY(-8px) scale(.98); } to { opacity: 1; transform: none; } }
+
+.bp-dj-head { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+.bp-dj-head b { font-size: 14px; font-weight: 700; white-space: nowrap; }
+.bp-dj-icon {
+  flex: none; width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center;
+  color: var(--bp-primary); background: color-mix(in srgb, var(--bp-primary) 14%, transparent);
+}
+.bp-dj-seg {
+  margin-inline-start: auto; display: flex; padding: 2px; gap: 2px; border-radius: 10px; background: var(--bp-soft);
+}
+.bp-dj-seg button {
+  font: inherit; font-size: 12px; border: 0; background: none; color: var(--bp-sub); padding: 3px 7px; border-radius: 8px; cursor: pointer;
+}
+.bp-dj-seg button[aria-pressed="true"] { background: var(--bp-bg); color: var(--bp-text); font-weight: 700; box-shadow: 0 1px 3px rgba(9, 30, 66, .15); }
+.bp-dj-seg button:disabled { opacity: .4; cursor: default; }
+.bp-dj-x {
+  flex: none; width: 26px; height: 26px; border: 0; border-radius: 8px; background: none; color: var(--bp-sub);
+  font-size: 19px; line-height: 1; cursor: pointer;
+}
+.bp-dj-x:hover { background: var(--bp-soft); color: var(--bp-text); }
+
+.bp-dj-nav { display: flex; align-items: center; gap: 2px; margin-bottom: 6px; }
+.bp-dj-title { flex: 1; text-align: center; font-size: 15px; font-weight: 700; }
+.bp-dj-arrow {
+  flex: none; width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 9px;
+  background: none; color: var(--bp-sub); cursor: pointer;
+}
+.bp-dj-arrow:hover { background: var(--bp-soft); color: var(--bp-text); }
+/* «ماه قبل» / «ماه بعد» as words (owner, 2026-12-03: no ‹ › arrows). */
+.bp-dj-month {
+  flex: none; height: 30px; padding: 0 10px; border: 0; border-radius: 9px; cursor: pointer;
+  font: inherit; font-size: 12.5px; font-weight: 600; color: var(--bp-sub); background: var(--bp-soft);
+}
+.bp-dj-month:hover { color: var(--bp-text); filter: brightness(.97); }
+.bp-dj-title[dir="ltr"] { font-family: inherit; letter-spacing: .2px; }
+
+.bp-dj-week, .bp-dj-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.bp-dj-week span { text-align: center; font-size: 11.5px; color: var(--bp-sub); padding: 2px 0 4px; }
+.bp-dj-week span:last-child { color: #e5484d; }
+
+.bp-dj-day {
+  position: relative; height: 42px; padding: 0; border: 0; border-radius: 11px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  font: inherit; color: var(--bp-text); background: none;
+  transition: background-color .12s, transform .12s;
+}
+.bp-dj-day:nth-child(7n) .bp-dj-n { color: #e5484d; }
+.bp-dj-n { font-size: 14px; font-weight: 600; line-height: 1.2; }
+.bp-dj-o { font-size: 9.5px; line-height: 1.1; color: var(--bp-sub); opacity: .75; white-space: nowrap; }
+.bp-dj-day.bp-ofirst .bp-dj-o { opacity: 1; font-weight: 600; }
+.bp-dj-day:hover:not(:disabled) { background: var(--bp-soft); }
+.bp-dj-day:disabled { cursor: default; opacity: .3; }
+.bp-dj-day.bp-before { opacity: .45; }
+
+/* A day with messages: a green tile and a dot under the number. */
+.bp-dj-day.bp-has { background: color-mix(in srgb, var(--bp-primary) 17%, transparent); }
+.bp-dj-day.bp-has .bp-dj-n { color: color-mix(in srgb, var(--bp-primary) 70%, var(--bp-text)); font-weight: 800; }
+.bp-dj-day.bp-has::after {
+  content: ""; position: absolute; top: 5px; inset-inline-end: 6px; width: 5px; height: 5px; border-radius: 50%; background: var(--bp-primary);
+}
+.bp-dj-day.bp-has:hover { background: color-mix(in srgb, var(--bp-primary) 28%, transparent); }
+
+.bp-dj-day.bp-today { box-shadow: inset 0 0 0 1.5px var(--bp-primary); }
+.bp-dj-day:focus-visible, .bp-dj-day:focus { outline: 2px solid var(--bp-primary); outline-offset: 1px; z-index: 1; }
+
+.bp-dj-foot { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--bp-line); }
+.bp-dj-legend { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--bp-sub); }
+.bp-dj-dot { flex: none; width: 14px; height: 14px; border-radius: 4px; background: color-mix(in srgb, var(--bp-primary) 22%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bp-primary) 40%, transparent); }
+.bp-dj-today {
+  flex: none; font: inherit; font-size: 12px; font-weight: 700; border: 0; border-radius: 9px; padding: 4px 12px; cursor: pointer;
+  color: var(--bp-primary); background: color-mix(in srgb, var(--bp-primary) 12%, transparent);
+}
+.bp-dj-today:hover { background: color-mix(in srgb, var(--bp-primary) 22%, transparent); }
+.bp-dj-keys { margin-top: 6px; font-size: 10.5px; color: var(--bp-sub); opacity: .8; text-align: center; }
+
+@media (prefers-reduced-motion: reduce) { .bp-dj { animation: none; } }
+
+/* The month on show is being read from Bale's server (0.4.49): the legend's square breathes. */
+.bp-dj.bp-dj-busy .bp-dj-dot { animation: bp-dj-busy .7s ease-in-out infinite alternate; }
+@keyframes bp-dj-busy { from { opacity: .35; } to { opacity: 1; } }

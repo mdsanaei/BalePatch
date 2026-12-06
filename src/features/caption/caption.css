@@ -1,0 +1,11 @@
+/* The caption box of Bale's attachment window (caption-main.js marks it): each paragraph is aligned by its own first
+   letter, Persian to the right and English to the left, the way Bale's message box shows text; not centred. */
+textarea[data-bp-caption] {
+  text-align: start !important;
+  unicode-bidi: plaintext !important;
+}
+/* Bale's narrow photo window (PhoneMediaPreviewFooter, below 768px) sets text-align:center on its caption box. */
+textarea[data-bp-caption]::placeholder {
+  text-align: start !important;
+  unicode-bidi: plaintext !important;
+}

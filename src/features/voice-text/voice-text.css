@@ -1,0 +1,35 @@
+/* «متن روی همین رایانه»: a round button beside Bale's own transcript button in a voice bubble. */
+.bp-vt-btn {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  margin-inline: 2px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  cursor: pointer;
+  color: var(--color-primary-p-50, #00b894);
+  background: color-mix(in srgb, var(--color-primary-p-50, #00b894) 12%, transparent);
+  transition: background .15s;
+  user-select: none;
+}
+.bp-vt-btn:hover { background: color-mix(in srgb, var(--color-primary-p-50, #00b894) 22%, transparent); }
+.bp-vt-btn[data-bp-vt="on"] { color: var(--color-neutrals-n-00, #fff); background: var(--color-primary-p-50, #00b894); }
+.bp-vt-btn[data-bp-vt="busy"] { cursor: progress; }
+.bp-vt-spin { animation: bp-vt-spin .9s linear infinite; }
+@keyframes bp-vt-spin { to { transform: rotate(360deg); } }
+/* Used only when Bale's transcript slice is missing. */
+.bp-vt-own {
+  margin: 6px 4px 2px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  unicode-bidi: plaintext;
+  text-align: start;
+  background: color-mix(in srgb, var(--color-primary-p-50, #00b894) 8%, transparent);
+  color: var(--color-neutrals-n-500, inherit);
+}

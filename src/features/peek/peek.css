@@ -1,0 +1,18 @@
+/* BalePatch — hidden preview bar. */
+.bp-peek-bar {
+  position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 2147482900;
+  display: flex; align-items: center; gap: 12px;
+  width: min(560px, calc(100vw - 32px)); padding: 10px 12px 10px 14px;
+  background: var(--bp-bg); border: 2px solid var(--bp-primary); border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .22);
+}
+.bp-peek-eye { font-size: 22px; line-height: 1; }
+.bp-peek-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--bp-sub); }
+.bp-peek-text strong { font-size: 14px; color: var(--bp-text); }
+.bp-peek-count:empty { display: none; }
+.bp-peek-count { color: var(--bp-primary); font-size: 12px; }
+.bp-peek-close {
+  flex: none; border: 0; border-radius: 10px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600;
+  padding: 8px 14px; background: var(--bp-primary); color: #fff;
+}
+.bp-peek-close:hover { filter: brightness(1.06); }

@@ -1,0 +1,15 @@
+/* BalePatch — «ناخوانده از اینجا»: the line drawn above the bookmarked message when the chat is opened again. */
+.message-item[data-bp-unread-from] { position: relative; margin-top: 34px !important; }
+.message-item[data-bp-unread-from]::before {
+  content: 'از اینجا خوانده نشده';
+  position: absolute; top: -28px; left: 12px; right: 12px; height: 22px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 600; direction: rtl;
+  color: var(--color-primary-p-50, #00b894);
+  background: color-mix(in srgb, var(--color-primary-p-50, #00b894) 12%, transparent);
+  border-radius: 11px; pointer-events: none;
+}
+
+/* A message opened from a reminder: a short glow so the eye finds it. */
+.message-item[data-bp-flash] { animation: bp-flash 2.4s ease-out; border-radius: 12px; }
+@keyframes bp-flash { 0%, 35% { background: color-mix(in srgb, var(--color-primary-p-50, #00b894) 22%, transparent); } 100% { background: transparent; } }

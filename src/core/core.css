@@ -1,0 +1,124 @@
+/* BalePatch shared styles. Colours come from Bale's own theme variables, so light and dark follow Bale.
+   The variables are set on our own boxes (not on :root) so they resolve wherever Bale defines its theme. */
+.bp-ui {
+  --bp-bg: var(--color-neutrals-n-00, #fcfdfd);
+  --bp-soft: var(--color-neutrals-n-20, #f4f5f7);
+  --bp-line: var(--color-neutrals-n-30, #ebecf0);
+  --bp-text: var(--color-neutrals-n-500, #091e42);
+  --bp-sub: var(--color-neutrals-n-300, #5e6c84);
+  --bp-primary: var(--color-primary-p-50, #00b894);
+  font-family: inherit;
+  color: var(--bp-text);
+  direction: rtl;
+  text-align: right;
+  box-sizing: border-box;
+}
+.bp-ui * { box-sizing: border-box; }
+
+.bp-link {
+  background: none; border: 0; cursor: pointer; font: inherit; font-size: 12.5px; font-weight: 400;
+  color: var(--bp-sub); padding: 2px 6px; border-radius: 6px;
+}
+.bp-link:hover { color: var(--bp-primary); }
+
+/* ---- toast ---- */
+.bp-toast {
+  position: fixed; bottom: 28px; left: 50%; transform: translate(-50%, 12px); z-index: 2147483001;
+  background: rgba(9, 30, 66, .92); color: #fff; font-family: inherit; font-size: 14px;
+  padding: 9px 16px; border-radius: 10px; opacity: 0; pointer-events: none;
+  transition: opacity .15s, transform .15s; direction: rtl; max-width: min(520px, calc(100vw - 32px)); text-align: center;
+}
+.bp-toast.bp-show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---- buttons beside the chat title (src/core/menu.js) ---- */
+.bp-hdr { display: inline-flex; align-items: center; gap: 2px; vertical-align: middle; margin-inline-end: 6px; }
+.bp-hbtn {
+  width: 26px; height: 26px; border: 0; border-radius: 50%; padding: 0; cursor: pointer; background: transparent;
+  color: var(--bp-sub); display: inline-flex; align-items: center; justify-content: center;
+}
+.bp-hbtn:hover { background: var(--bp-soft); color: var(--bp-text); }
+.bp-hbtn.bp-on { color: var(--bp-primary); }
+.bp-hbtn.bp-on svg { fill: currentColor; }
+.bp-hbtn.bp-on.bp-keep-stroke svg { fill: none; }
+
+/* ---- buttons in our cards ---- */
+.bp-btn {
+  flex: none; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; border: 0; border-radius: 8px;
+  padding: 7px 14px; background: var(--bp-primary); color: #fff;
+}
+.bp-btn:hover { filter: brightness(1.06); }
+.bp-btn.bp-btn-ghost { background: var(--bp-soft); color: var(--bp-text); font-weight: 400; }
+
+/* Inside Bale's own header buttons group: the buttons are clones of Bale's IconButton, so only the icon state is ours. */
+.bp-hdr.bp-hdr-native { display: contents; }
+.bp-hnative svg { display: block; }
+.bp-hnative.bp-on { color: var(--bp-primary) !important; }
+.bp-hnative.bp-on svg { fill: currentColor; }
+.bp-hnative.bp-on.bp-keep-stroke svg { fill: none; }
+/* Rail buttons (BP.railButton) while their window or view is open: Bale's green, but in a shape of our own (a tinted
+   rounded tile with a bar on its inner edge) so they read as the extension's, not as one of Bale's items. */
+[data-bp-rail] { position: relative; }
+/* Compact rail buttons (menu.js placeFoot): "s" = smaller icon and label, "xs" = icon only. The button is laid out by
+   us, not by the inner wrappers cloned from Bale's item (their own heights, paddings and gaps put a label nearer the
+   next button's icon than its own: owner, 2026-11-16): every wrapper loses its padding, margin, gap and fixed height,
+   the label sits 2px under its icon, and the space between two buttons (padding + the group's 2px) is several times
+   that, so each label reads as belonging to the icon above it. */
+[data-bp-rail][data-bp-size] {
+  display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important;
+  height: auto !important; min-height: 0 !important; gap: 0 !important; row-gap: 0 !important; box-sizing: border-box;
+  border-radius: 10px; cursor: pointer; transition: background-color .12s ease;
+}
+[data-bp-rail][data-bp-size="s"] { padding-top: 5px !important; padding-bottom: 5px !important; }
+[data-bp-rail][data-bp-size="xs"] { padding-top: 6px !important; padding-bottom: 6px !important; }
+[data-bp-rail][data-bp-size] *:not(svg):not(svg *) {
+  padding-top: 0 !important; padding-bottom: 0 !important; margin-top: 0 !important; margin-bottom: 0 !important;
+  gap: 0 !important; row-gap: 0 !important; min-height: 0 !important; height: auto !important;
+}
+[data-bp-rail][data-bp-size] svg { width: 20px !important; height: 20px !important; display: block; }
+[data-bp-rail][data-bp-size="s"] [data-bp-rail-label] { font-size: 10px !important; line-height: 12px !important; margin-top: 2px !important; white-space: nowrap; }
+[data-bp-rail][data-bp-size="xs"] [data-bp-rail-label] { display: none !important; }
+/* Hover: a light tile behind the whole button, icon and name together (owner's suggestion, 2026-11-16). */
+[data-bp-rail]:hover:not([data-bp-on]) { background: color-mix(in srgb, var(--color-neutrals-n-500, #6b7280) 13%, transparent) !important; }
+[data-bp-rail][data-bp-on]:hover { background: color-mix(in srgb, var(--color-primary-p-50, #00b894) 24%, transparent) !important; }
+[data-bp-rail][data-bp-on] {
+  background: color-mix(in srgb, var(--color-primary-p-50, #00b894) 14%, transparent) !important;
+  border-radius: 12px; color: var(--color-primary-p-50, #00b894) !important;
+  box-shadow: inset 3px 0 0 var(--color-primary-p-50, #00b894);
+}
+[data-bp-rail][data-bp-on] svg { --bi-color: var(--color-primary-p-50, #00b894); color: var(--color-primary-p-50, #00b894); }
+[data-bp-rail][data-bp-on] * { color: var(--color-primary-p-50, #00b894) !important; }
+
+/* Tooltip beside a rail button: name, what it does, shortcut. */
+.bp-rail-tip {
+  position: fixed; z-index: 2147483646; display: none; max-width: 250px; padding: 8px 11px; border-radius: 10px;
+  background: var(--bp-bg); border: 1px solid var(--bp-line); box-shadow: 0 6px 22px rgba(0, 0, 0, .16);
+  font-size: 12.5px; line-height: 1.7; font-family: inherit; pointer-events: none; text-align: right;
+  /* It is a popover (top layer) where the browser has the Popover API: undo the browser's centring of popovers. */
+  inset: auto; margin: 0; overflow: visible; width: max-content; height: auto;
+}
+.bp-rail-tip-name { font-weight: 700; color: var(--bp-primary); font-size: 13px; }
+.bp-rail-tip-text { color: var(--bp-text); }
+.bp-rail-tip-keys { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px; }
+.bp-rail-tip-keys kbd {
+  font-family: inherit; font-size: 11.5px; background: var(--bp-soft); border: 1px solid var(--bp-line); border-radius: 5px;
+  padding: 1px 6px; color: var(--bp-sub);
+}
+/* Our items in Bale's message menu: same row shape as Bale's, but set apart — a line above the first of them, a green
+   bar on the start edge and a green icon — so they are not taken for Bale's own options. */
+[aria-label="message-menu"] :not([data-bp-item]) + [data-bp-item] { border-top: 1px solid var(--color-neutrals-n-30, #ebecf0); }
+[aria-label="message-menu"] [data-bp-item] { box-shadow: inset -3px 0 0 color-mix(in srgb, var(--color-primary-p-50, #00b894) 70%, transparent); }
+[aria-label="message-menu"] [data-bp-item] svg { color: var(--color-primary-p-50, #00b894) !important; --bi-color: var(--color-primary-p-50, #00b894); }
+/* The same look for our items in Bale's chat-row menu (right-click on a chat) and in the chat header's ⋮ menu. */
+[data-sentry-component="ContextMenuFC"] :not([data-bp-item]) + [data-bp-item],
+ul[data-bp-chatmenu] :not([data-bp-item]) + [data-bp-item] { border-top: 1px solid var(--color-neutrals-n-30, #ebecf0); }
+[data-sentry-component="ContextMenuFC"] [data-bp-item],
+ul[data-bp-chatmenu] [data-bp-item] { box-shadow: inset -3px 0 0 color-mix(in srgb, var(--color-primary-p-50, #00b894) 70%, transparent); }
+[data-sentry-component="ContextMenuFC"] [data-bp-item] svg,
+ul[data-bp-chatmenu] [data-bp-item] svg { color: var(--color-primary-p-50, #00b894) !important; --bi-color: var(--color-primary-p-50, #00b894); }
+
+/* A thin line between two groups of our rail buttons (menu.js separators; 0.4.21). Placed by placeFoot: fixed in the
+   middle of the gap between the groups, or in the flow after Bale's items when fixed placement does not work. */
+[data-bp-rail-sep] {
+  display: block; flex: none; align-self: center; width: 26px; height: 1px; margin: 4px auto; border-radius: 1px;
+  background: color-mix(in srgb, var(--color-neutrals-n-500, #6b7280) 38%, transparent); pointer-events: none;
+}

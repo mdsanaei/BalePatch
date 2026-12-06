@@ -1,0 +1,61 @@
+/* BalePatch — a background colour per chat in Bale's chat list (chat-colors.js; data-main.js tags the rows).
+   The tint is drawn on a pseudo-element Bale does not use (data-bp-pseudo), laid over the row, so it shows whatever
+   background Bale gives the row's inner parts and keeps Bale's hover and open-chat highlight underneath. */
+[data-bp-color="red"] { --bp-row-c: #e5534b; }
+[data-bp-color="orange"] { --bp-row-c: #f0883e; }
+[data-bp-color="yellow"] { --bp-row-c: #d9a514; }
+[data-bp-color="green"] { --bp-row-c: #2fb36b; }
+[data-bp-color="teal"] { --bp-row-c: #13a3a0; }
+[data-bp-color="blue"] { --bp-row-c: #3b82f6; }
+[data-bp-color="purple"] { --bp-row-c: #8b5cf6; }
+[data-bp-color="pink"] { --bp-row-c: #e84393; }
+[data-bp-color="gray"] { --bp-row-c: #8a94a6; }
+[data-bp-color][data-bp-rel] { position: relative; }
+[data-bp-color][data-bp-pseudo="before"]::before,
+[data-bp-color][data-bp-pseudo="after"]::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background: color-mix(in srgb, var(--bp-row-c) var(--bp-row-a, 15%), transparent);
+  box-shadow: inset -4px 0 0 var(--bp-row-c);
+}
+/* When Bale uses both pseudo-elements of a row, the tint goes on the row's own background image instead. */
+[data-bp-color][data-bp-pseudo="none"] {
+  background-image: linear-gradient(color-mix(in srgb, var(--bp-row-c) 15%, transparent), color-mix(in srgb, var(--bp-row-c) 15%, transparent)) !important;
+  box-shadow: inset -4px 0 0 var(--bp-row-c) !important;
+}
+/* A coloured row must still show that it is the open chat, the row under the mouse, or the row picked with the arrow keys in the search results (data-bp-kbd, search-keys.css). Our tint lies above Bale's own highlight, so the tint itself gets stronger and the keyboard row gets a green ring drawn on the tint. */
+[data-bp-color]:hover { --bp-row-a: 24%; }
+[data-bp-color][data-bp-cur] { --bp-row-a: 32%; }
+[data-bp-kbd][data-bp-color] { --bp-row-a: 30%; }
+[data-bp-kbd][data-bp-color][data-bp-pseudo="before"]::before,
+[data-bp-kbd][data-bp-color][data-bp-pseudo="after"]::after {
+  box-shadow: inset 0 0 0 2px var(--color-primary-p-50, #00b894), inset -6px 0 0 var(--bp-row-c);
+  border-radius: 8px;
+}
+[data-bp-color][data-bp-cur][data-bp-pseudo="before"]::before,
+[data-bp-color][data-bp-cur][data-bp-pseudo="after"]::after { box-shadow: inset -8px 0 0 var(--bp-row-c); }
+[data-bp-color][data-bp-pseudo="none"]:hover { background-image: linear-gradient(color-mix(in srgb, var(--bp-row-c) 24%, transparent), color-mix(in srgb, var(--bp-row-c) 24%, transparent)) !important; }
+[data-bp-color][data-bp-cur][data-bp-pseudo="none"] { background-image: linear-gradient(color-mix(in srgb, var(--bp-row-c) 32%, transparent), color-mix(in srgb, var(--bp-row-c) 32%, transparent)) !important; box-shadow: inset -8px 0 0 var(--bp-row-c) !important; }
+[data-bp-kbd][data-bp-color][data-bp-pseudo="none"] {
+  background-image: linear-gradient(color-mix(in srgb, var(--bp-row-c) 30%, transparent), color-mix(in srgb, var(--bp-row-c) 30%, transparent)) !important;
+  box-shadow: inset 0 0 0 2px var(--color-primary-p-50, #00b894), inset -6px 0 0 var(--bp-row-c) !important;
+}
+/* The same colour on the rows of the extension's own lists (unread view, recent chats). */
+.bp-row[data-bp-color] { background: color-mix(in srgb, var(--bp-row-c) 15%, transparent); box-shadow: inset -4px 0 0 var(--bp-row-c); }
+
+/* The picker under the header button. */
+.bp-cc-pop {
+  position: fixed; z-index: 2147483000; width: 300px; padding: 12px; background: var(--bp-bg); border: 1px solid var(--bp-line);
+  border-radius: 14px; box-shadow: 0 16px 44px rgba(0, 0, 0, .26); font-size: 13.5px;
+}
+.bp-cc-title { font-weight: 700; color: var(--bp-primary); line-height: 1.6; margin-bottom: 10px; }
+.bp-cc-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.bp-cc-sw {
+  position: relative; box-sizing: border-box; min-width: 0; height: 44px; margin: 0; overflow: hidden; white-space: nowrap; border-radius: 10px; border: 2px solid transparent; cursor: pointer; font: inherit; font-size: 11px;
+  color: var(--bp-text); background: color-mix(in srgb, var(--bp-row-c, transparent) 22%, var(--bp-bg));
+  box-shadow: inset -4px 0 0 var(--bp-row-c, var(--bp-line)); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3px;
+}
+.bp-cc-sw:hover, .bp-cc-sw:focus-visible { border-color: var(--bp-row-c, var(--bp-line)); outline: none; }
+.bp-cc-sw[aria-pressed="true"] { border-color: var(--bp-row-c, var(--bp-sub)); }
+.bp-cc-sw[aria-pressed="true"]::after { content: '✓'; position: absolute; top: 2px; left: 6px; font-size: 13px; font-weight: 700; color: var(--bp-row-c, var(--bp-sub)); }
+.bp-cc-none { background: var(--bp-soft); box-shadow: none; border: 2px dashed var(--bp-line); }
+.bp-cc-foot { margin-top: 10px; font-size: 11.5px; color: var(--bp-sub); line-height: 1.6; }

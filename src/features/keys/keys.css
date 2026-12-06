@@ -1,0 +1,66 @@
+/* The mouse-free path (0.4.26): marks drawn by msg-keys.js, menu-keys.js and win-keys.js, and the command window and
+   shortcut list of palette.js. Colours are Bale's theme variables, through .bp-ui where the box is ours. */
+
+/* The message marked in message mode: a light band over the whole row, a bar on its start edge and a ring round the
+   bubble (the generic [data-bp-kbd] look of search-keys.css would paint over the bubble's own colour). */
+.message-item[data-bp-kbd="msg"] {
+  background-color: color-mix(in srgb, var(--color-primary-p-50, #00b894) 9%, transparent) !important;
+  box-shadow: inset -4px 0 0 var(--color-primary-p-50, #00b894) !important;
+  border-radius: 0 !important;
+}
+.message-item[data-bp-kbd="msg"] .message-block {
+  outline: 2px solid var(--color-primary-p-50, #00b894); outline-offset: 2px;
+}
+
+/* An item of Bale's menu marked from the keyboard. */
+[data-bp-kbd="menu"] { border-radius: 6px; }
+
+/* Our windows from the keyboard (win-keys.js): the focused control is ringed. */
+.bp-ui :focus-visible { outline: 2px solid var(--bp-primary) !important; outline-offset: 1px; border-radius: 6px; }
+
+/* ---- command window (Ctrl+K) and shortcut list (?) ---- */
+.bp-kp-back { position: fixed; inset: 0; z-index: 2147483000; background: rgba(9, 30, 66, .28); }
+.bp-kp {
+  position: fixed; z-index: 2147483001; top: 12vh; left: 50%; transform: translateX(-50%);
+  width: min(560px, calc(100vw - 32px)); max-height: 72vh; display: flex; flex-direction: column;
+  background: var(--bp-bg); border: 1px solid var(--bp-line); border-radius: 14px; box-shadow: 0 18px 50px rgba(0, 0, 0, .28);
+  overflow: hidden; font-size: 14px;
+}
+.bp-kp-input {
+  font: inherit; font-size: 15px; border: 0; border-bottom: 1px solid var(--bp-line); padding: 14px 16px; outline: none;
+  background: transparent; color: var(--bp-text); direction: rtl; unicode-bidi: plaintext;
+}
+.bp-kp-list { overflow-y: auto; padding: 6px; }
+.bp-kp-head { font-size: 11.5px; color: var(--bp-sub); padding: 8px 10px 3px; }
+.bp-kp-row {
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 9px; cursor: pointer; min-height: 38px;
+}
+.bp-kp-row[data-on] { background: color-mix(in srgb, var(--bp-primary) 14%, transparent); box-shadow: inset -3px 0 0 var(--bp-primary); }
+.bp-kp-ico { flex: none; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; color: var(--bp-sub); }
+.bp-kp-ico .bp-avatar, .bp-kp-ico img { width: 26px; height: 26px; border-radius: 50%; }
+.bp-kp-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--bp-text); }
+.bp-kp-sub { color: var(--bp-sub); font-size: 12px; margin-inline-start: 6px; }
+.bp-kp-keys { flex: none; display: flex; gap: 4px; }
+.bp-kp kbd, .bp-kh kbd {
+  font-family: inherit; font-size: 11.5px; background: var(--bp-soft); border: 1px solid var(--bp-line); border-radius: 5px;
+  padding: 1px 6px; color: var(--bp-sub); direction: ltr; unicode-bidi: isolate; white-space: nowrap;
+}
+.bp-kp-empty { padding: 18px; color: var(--bp-sub); text-align: center; }
+.bp-kp-foot { border-top: 1px solid var(--bp-line); padding: 7px 12px; font-size: 11.5px; color: var(--bp-sub); display: flex; gap: 12px; flex-wrap: wrap; }
+
+.bp-kh {
+  position: fixed; z-index: 2147483001; top: 6vh; left: 50%; transform: translateX(-50%);
+  width: min(760px, calc(100vw - 32px)); max-height: 86vh; overflow-y: auto; padding: 16px 20px 18px;
+  background: var(--bp-bg); border: 1px solid var(--bp-line); border-radius: 14px; box-shadow: 0 18px 50px rgba(0, 0, 0, .28);
+  font-size: 13.5px;
+}
+.bp-kh-top { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.bp-kh-top h2 { margin: 0; font-size: 16px; flex: 1; color: var(--bp-text); }
+.bp-kh-x { border: 0; background: var(--bp-soft); color: var(--bp-text); width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font-size: 18px; line-height: 1; }
+.bp-kh-note { color: var(--bp-sub); font-size: 12.5px; margin: 0 0 10px; }
+.bp-kh-cols { columns: 2 320px; column-gap: 26px; }
+.bp-kh-group { break-inside: avoid; margin-bottom: 14px; }
+.bp-kh-group h3 { margin: 0 0 4px; font-size: 13px; color: var(--bp-primary); }
+.bp-kh-row { display: flex; align-items: baseline; gap: 10px; padding: 3px 0; border-bottom: 1px dashed var(--bp-line); }
+.bp-kh-row span { flex: 1; color: var(--bp-text); }
+.bp-kh-row .bp-kp-keys { flex-wrap: wrap; justify-content: flex-end; }

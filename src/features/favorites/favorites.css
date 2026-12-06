@@ -1,0 +1,58 @@
+/* BalePatch — the favourites panel beside the navigation rail. Row styles are shared (recent-chats.css). */
+.bp-fav-pop {
+  position: fixed; z-index: 2147483000; width: 340px; max-height: calc(100vh - 16px); display: flex; flex-direction: column;
+  background: var(--bp-bg); border: 1px solid var(--bp-line); border-radius: 14px; box-shadow: 0 16px 44px rgba(0, 0, 0, .26);
+  overflow: hidden; font-size: 14px;
+}
+.bp-fav-head { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--bp-line); }
+.bp-fav-title { flex: 1; font-weight: 700; font-size: 14.5px; color: var(--bp-primary); }
+.bp-fav-keys { flex: none; font-size: 11.5px; color: var(--bp-sub); }
+.bp-fav-x {
+  flex: none; width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; cursor: pointer;
+  color: var(--bp-sub); font: inherit; font-size: 20px; line-height: 1;
+}
+.bp-fav-x:hover { background: var(--bp-soft); color: var(--bp-text); }
+.bp-fav-list { flex: 1; overflow-y: auto; padding: 4px 0; }
+.bp-fav-row { cursor: pointer; gap: 8px; }
+.bp-fav-row:hover, .bp-fav-row:focus-visible { background: var(--bp-soft); outline: none; }
+.bp-fav-empty, .bp-fav-taken { cursor: default; opacity: .55; }
+.bp-fav-empty:hover, .bp-fav-taken:hover { background: transparent; }
+.bp-fav-empty { min-height: 0; padding-top: 4px; padding-bottom: 4px; }
+.bp-fav-add .bp-name { color: var(--bp-primary); }
+.bp-fav-num {
+  flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--bp-primary); color: #fff;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;
+}
+.bp-fav-num-empty { background: var(--bp-line); color: var(--bp-sub); }
+.bp-fav-acts { flex: none; display: flex; align-items: center; gap: 0; opacity: .35; transition: opacity .12s; }
+.bp-fav-row:hover .bp-fav-acts, .bp-fav-row:focus-within .bp-fav-acts { opacity: 1; }
+.bp-fav-act { width: 24px; height: 24px; }
+.bp-fav-gap { width: 24px; height: 24px; }
+.bp-fav-pad { flex: none; padding: 8px 12px 4px; }
+.bp-fav-search {
+  width: 100%; font: inherit; font-size: 13.5px; color: var(--bp-text); background: var(--bp-soft);
+  border: 1px solid var(--bp-line); border-radius: 8px; padding: 7px 10px; outline: none;
+}
+.bp-fav-search:focus { border-color: var(--bp-primary); }
+.bp-fav-none { padding: 18px 14px; color: var(--bp-sub); font-size: 13px; line-height: 1.8; text-align: center; }
+.bp-fav-foot { flex: none; padding: 8px 12px; border-top: 1px solid var(--bp-line); font-size: 12px; line-height: 1.7; color: var(--bp-sub); }
+
+/* 0.4.3: every empty slot is an «+ افزودن» row, kept low so the filled ones stand out. */
+.bp-fav-add { min-height: 0; padding-top: 5px; padding-bottom: 5px; }
+.bp-fav-add .bp-name { font-size: 13px; font-weight: 500; }
+.bp-fav-add:not(:hover) .bp-name { opacity: .75; }
+.bp-fav-warn { margin: 0 12px 6px; padding: 6px 8px; border-radius: 8px; background: var(--bp-soft); color: var(--bp-sub); font-size: 12px; line-height: 1.7; }
+
+/* The star's question: which number? */
+.bp-fav-ask { width: 300px; }
+.bp-fav-ask .bp-fav-title { font-size: 13.5px; line-height: 1.6; }
+.bp-fav-grid { display: grid; gap: 2px; padding: 6px; overflow-y: auto; }
+.bp-fav-slot {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 8px; border: 0; border-radius: 8px; background: transparent;
+  font: inherit; font-size: 13.5px; color: var(--bp-text); text-align: start; cursor: pointer;
+}
+.bp-fav-slot:hover, .bp-fav-slot:focus-visible { background: var(--bp-soft); outline: none; }
+.bp-fav-slot-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bp-fav-slot:not(.bp-fav-slot-full):not(.bp-fav-slot-mine) .bp-fav-slot-name { color: var(--bp-sub); }
+.bp-fav-slot-mine { background: color-mix(in srgb, var(--bp-primary) 12%, transparent); font-weight: 600; cursor: default; }
+.bp-fav-off { margin-inline-start: 4px; color: #d63031; }

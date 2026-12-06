@@ -1,0 +1,25 @@
+# Editors and assistants
+.obsidian/
+.claude/
+.vscode/
+.idea/
+
+# Local working notes, never published
+CLAUDE.md
+docs/test-checklist.md
+Pasted image *.png
+*.offline.html
+offline-artifacts/
+
+# Machine-specific files the helpers' installers write
+tools/copy-helper/balepatch.copy.json
+tools/voice-helper/balepatch.voice.json
+tools/voice-helper/voice-config.json
+
+# Build output
+tools/voice-helper/runner/target/
+node_modules/
+*.log
+*.crx
+*.pem
+*.zip
