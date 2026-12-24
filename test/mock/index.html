@@ -16,27 +16,39 @@
   }
   body { margin:0; font-family: Tahoma, sans-serif; background:var(--color-neutrals-n-00); color:var(--color-neutrals-n-500); height:100vh; display:flex; }
   /* left navigation rail, like Bale's NavigationFC (in RTL it sits at the far left, after the sidebar) */
-  [data-sentry-component="NavigationFC"] { width:72px; border-right:1px solid var(--color-neutrals-n-30); order:3; background:var(--color-neutrals-n-00); }
-  .ItemsWrapper { display:flex; flex-direction:column; align-items:center; padding-top:8px; }
-  .NavItem { position:relative; width:64px; padding:8px 0; display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer; border-radius:12px; }
+  /* Bale's own rail sizes (Navigation.tsx CSS in the build of 2026-12-09, html font-size 10px): NavWrapper min-width
+     91px, ItemsWrapper 20px down, NavItem padding-block 11px with row-gap 6px, IconWrapper 2.4rem, Title at normal size. */
+  [data-sentry-component="NavigationFC"] { min-width:91px; display:flex; flex-direction:column; align-items:center; border-right:1px solid var(--color-neutrals-n-30); order:3; background:var(--color-neutrals-n-10, var(--color-neutrals-n-00)); }
+  .ItemsWrapper { display:flex; flex-direction:column; flex:1 100% 0; justify-content:flex-start; margin-top:20px; width:100%; }
+  .NavItem { position:relative; width:100%; padding-block:11px; display:flex; flex-direction:column; align-items:center; row-gap:6px; cursor:pointer; border-radius:5px; }
   .NavItem:hover { background:var(--color-neutrals-n-20); }
-  /* like the owner's rail (2026-11-16): the icon sits in a taller pill box, so a label is far from its icon */
-  .NavItem .IconWrapper { position:relative; width:56px; height:36px; display:flex; align-items:center; justify-content:center; border-radius:16px; margin-bottom:6px; }
+  .NavItem .ActiveTabSelector { position:absolute; inset-inline-start:0; top:0; bottom:0; margin:auto 0; width:4px; height:48px; background:var(--color-primary-p-50); display:none; }
+  .NavItem.active .ActiveTabSelector { display:block; }
+  .NavItem .IconWrapper { position:relative; width:24px; height:24px; }
   .NavItem .Badge { position:absolute; top:-6px; left:-10px; background:#e53935; color:#fff; font-size:10px; border-radius:9px; padding:1px 5px; }
-  .NavItem .Title { font-size:11px; color:var(--color-neutrals-n-300); }
-  .NavItem.active .Title { color:var(--color-primary-p-50); font-weight:bold; }
+  .NavItem .Title { font-size:13px; color:var(--color-neutrals-n-300); }
+  .NavItem.active .Title { color:var(--color-primary-p-50); font-size:14px; }
   .NavItem.active svg { --bi-color: var(--color-primary-p-50); }
   .NavItem svg { --bi-color: var(--color-neutrals-n-300); }
   #sidebar { width:340px; border-left:1px solid var(--color-neutrals-n-30); display:flex; flex-direction:column; order:1; }
   [data-sidebar-search-bar] { padding:10px; }
   [data-sidebar-search-bar] input { width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; border:1px solid var(--color-neutrals-n-30); background:var(--color-neutrals-n-00); color:inherit; font:inherit; }
   #panel { overflow:auto; flex:1; }
+  #perf-loaf-sidebar { display:flex; flex-direction:column; flex:1; min-height:0; transition:transform .3s; }
+  #appbar { min-height:44px; display:flex; flex-direction:column; justify-content:center; padding:4px 12px 0; }
+  .MockLogo { font-weight:700; font-size:18px; color:var(--color-primary-p-50); }
+  .MockStoryAvatars { display:inline-flex; gap:0; margin-inline-start:10px; vertical-align:middle; cursor:pointer; }
+  .MockStoryAvatars i { width:24px; height:24px; border-radius:50%; border:2px solid var(--color-primary-p-50); margin-inline-start:-8px; background:#c9d6e3; display:inline-block; }
+  .MockStoryRow { height:88px; display:flex; gap:12px; align-items:center; overflow:hidden; }
+  .MockStoryRow i { width:56px; height:56px; border-radius:50%; border:3px solid var(--color-primary-p-50); background:#c9d6e3; display:inline-block; flex:0 0 auto; }
+  #tabs .TabCount { display:inline-block; min-width:16px; margin-inline-start:4px; padding:0 4px; border-radius:8px; background:var(--color-primary-p-50); color:#fff; font-size:11px; text-align:center; }
   #tabs { display:flex; gap:4px; padding:0 10px 6px; border-bottom:1px solid var(--color-neutrals-n-30); }
   #tabs [data-testid="dialog-tab"] { padding:5px 10px; border-radius:14px; cursor:pointer; font-size:13px; color:var(--color-neutrals-n-300); }
   #tabs [data-testid="dialog-tab"].TabActive { background:var(--color-primary-p-50); color:#fff; }
   .item { padding:14px 16px; border-bottom:1px solid var(--color-neutrals-n-30); cursor:pointer; user-select:none; }
   .item:hover { background:var(--color-neutrals-n-20); }
   .item .count { float:left; background:var(--color-primary-p-50); color:#fff; font-size:11px; border-radius:10px; padding:1px 7px; }
+  .item .count.muted { background:var(--color-neutrals-n-300, #9e9e9e); }
   .item.marked::after { content:' ●'; color:var(--color-primary-p-50); }
   [aria-label="message-menu"] { position:fixed; z-index:50; background:var(--color-neutrals-n-00); border-radius:12px; box-shadow:0 6px 24px rgba(0,0,0,.2); }
   [aria-label="message-menu"] [role="menu"] { min-width:190px; }
@@ -102,6 +114,9 @@
 <link rel="stylesheet" href="/ext/src/features/date-jump/date-jump.css">
 <link rel="stylesheet" href="/ext/src/features/voice-text/voice-text.css">
 <link rel="stylesheet" href="/ext/src/features/update/update-notice.css">
+<link rel="stylesheet" href="/ext/src/features/list-tidy/list-tidy.css">
+<link rel="stylesheet" href="/ext/src/features/top-bar/top-bar.css">
+<link rel="stylesheet" href="/ext/src/features/forward/forward.css">
 <!-- As on Bale: list-filter-main.js runs at document_start, before any page script; a chunk arrives before the runtime
      (React) and one after it (the chat list). -->
 <script src="/ext/src/features/list-filter/list-filter-main.js"></script>
@@ -111,9 +126,12 @@
 <div id="root" style="display:flex;flex:1">
   <div data-sentry-component="NavigationFC"><div class="ItemsWrapper"></div></div>
   <aside id="sidebar">
-    <div data-sidebar-search-bar="true"><input data-testid="top-bar-search-bar" id="search" placeholder="جستجوی کانال، گروه و پیام..."></div>
-    <div aria-label="dialog-tab-list" id="tabs"></div>
-    <div id="panel" data-virtuoso-scroller="true"></div>
+    <div data-sentry-component="AppBarFC" id="appbar"></div>
+    <div data-sidebar-search-bar="true" data-sentry-component="TopBarFC"><input data-testid="top-bar-search-bar" id="search" placeholder="جستجوی کانال، گروه و پیام..."></div>
+    <div id="perf-loaf-sidebar">
+      <div data-sentry-component="DialogTabsFC" id="tabsWrap"><div aria-label="dialog-tab-list" id="tabs"></div></div>
+      <div id="panel" data-virtuoso-scroller="true"></div>
+    </div>
   </aside>
   <main id="main"></main>
 </div>
@@ -244,7 +262,10 @@
       const el = document.createElement('div');
       el.setAttribute('data-testid', 'dialog-tab'); el.id = String(t.id);
       el.className = 'Tab' + (t.id === folderNow ? ' TabActive' : '');
-      el.textContent = t.name;
+      // Like MessagingGroupTab: the name, then the folder's unread count when it has one.
+      const name = document.createElement('span'); name.textContent = t.name; el.append(name);
+      const n = t.id === 0 ? 3 : t.id === 100 ? 1 : 0;
+      if (n) { const c = document.createElement('span'); c.className = 'TabCount'; c.textContent = String(n); el.append(c); }
       el.onclick = () => window.__mockFolder(t.id);
       return el;
     }));
@@ -287,9 +308,13 @@
     const uid = location.pathname === '/chat' ? new URLSearchParams(location.search).get('uid') : null;
     const dialogsShort = new Map(Array.from(dialogs.values()).map((d) => [d.peer.id, { peer: d.peer, date: d.date }]));
     state = { dialogsStore: { shortDialogs: { dialogsShort }, fullDialogs: { dialogClicks: dialogClicksNow, dialogs, currentPeer: uid ? peerOf(uid) : null, hiddenDialogs: new Set(), pinnedDialogs: new Map([[0, new Set(pinned0)]]), currentCategory: { type: 'folder', id: folderNow } } }, users: { users }, groups: { groups }, settings: { settings }, folders: { folders: FOLDERS }, auth: { auth: { myId: 1008 } }, histories: { histories: window.__mockHistories || new Map() }, audioPlayer, speechTranscript: { transcripts: speechMap }, input: window.__mockInput || (window.__mockInput = { text: '', inputType: 'HTML', editMessage: undefined, keyboardType: 'Text' }) };
+    if (window.__mockStoryLoaded) state.story = window.__mockStory;
     storeListeners.forEach((l) => l());
   }
   window.__mockStateChanged = buildState;
+  // Bale's story slice (lazy "story" module, StorySlice): injected when that module loads (list-chunk.js 'mock-story').
+  window.__mockStory = { isStoryRowVisible: false, unseen: true, owners: [11, 12, 13] };
+  window.__mockStoryOpens = 0;
   // ?prio=1: like Bale with its "ActionsPriority" flag (index bundle store setup: middleware `M` hands every action to a
   // scheduler, R.g.schedule, which runs it later), an action is applied a frame after dispatch, and, as in redux, every
   // applied action notifies the subscribers. 0.4.42's search order looped there and froze the page.
@@ -300,10 +325,18 @@
   window.__mockEdit = (on) => { window.__mockInput = window.__mockInput || { text: '', inputType: 'HTML', editMessage: undefined, keyboardType: 'Text' }; window.__mockInput.editMessage = on ? { rid: 1 } : undefined; };
   // Bale's store changes many times a second (presence, typing, reads); in ?prio=1 a tick stands for that.
   if (PRIO) setInterval(() => store.dispatch({ type: 'Mock/tick', meta: { '@@priority': 2 } }), 50);
-  const store = { getState: () => { if (!state) buildState(); return state; }, subscribe(l) { storeListeners.push(l); return () => {}; }, dispatch(a) {
+  const store = window.__mockStore = { getState: () => { if (!state) buildState(); return state; }, subscribe(l) { storeListeners.push(l); return () => {}; }, dispatch(a) {
     // Bale's scheduler (index module 45416) runs High (meta['@@priority'] 2) at once, the rest from an idle callback.
     if (PRIO && !a.__now && !(a.meta && a.meta['@@priority'] === 2 && (!PRIO_ALL || a.type === 'Mock/tick'))) { setTimeout(() => store.dispatch({ ...a, __now: true }), 150); return a; }
     if (a.type === 'DialogsSlice/setDialogClicks') window.__mockSetClicks += 1;
+    if (a.type === 'StorySlice/setStoryRowVisible') {
+      if (a.payload) window.__mockStoryOpens += 1;
+      window.__mockStory = { ...window.__mockStory, isStoryRowVisible: !!a.payload };
+      if (state) state.story = window.__mockStory;
+      // SidebarDialogs: the list slides down by the row's 96px while it is open.
+      const pl = document.getElementById('perf-loaf-sidebar'); if (pl) pl.style.transform = a.payload ? 'translateY(96px)' : 'translateY(0px)';
+      storeListeners.forEach((l) => l());
+    }
     window.__mockActions.push(a.type);
     if (PRIO) setTimeout(() => storeListeners.forEach((l) => l()), 0);
     if (a.type === 'SpeechTranscript/setTranscriptText') { const e = speechMap.get(a.payload.id); if (e) { e.text = a.payload.text; e.loading = false; } else speechMap.set(a.payload.id, { text: a.payload.text, loading: false }); window.__mockDrawVoices(); }
@@ -694,6 +727,12 @@
         m.addEventListener('click', () => { if (selectMode) pick(i, false); });
         msgs.append(m);
       }
+      if (chat.uid === '4294968299') {
+        const ad = document.createElement('div');
+        ad.setAttribute('data-sentry-component', 'createSponsoredMessageItem'); ad.setAttribute('data-sentry-source-file', 'MessagesList.utils.tsx');
+        ad.innerHTML = '<div class="message-item MockSponsored" data-sid="ad-1"><div class="message-block" data-sentry-component="SponsoredMessageFC">پیام تبلیغی نمونه <small style="opacity:.6">تبلیغ</small></div></div>';
+        msgs.append(ad);
+      }
       msgs.scrollTop = msgs.scrollHeight;
       // Bale's floating date: always in the DOM once a message was seen, visible (class jmuYGd) for 2 s after a scroll.
       const fl = document.createElement('div'); fl.className = 'Wqgb2D PfxzT2'; fl.setAttribute('data-sentry-component', 'FloatingDate');
@@ -885,11 +924,12 @@
     if (window.__mockFwKeys) document.removeEventListener('keydown', window.__mockFwKeys);
     const chosen = [];
     let searching = false;
+    let hideSender = false; // NewForward.modal.tsx's own useState, shown and changed by ForwardOptionsMenu (chips row)
     const w = document.createElement('div'); w.className = 'MockForward'; w.setAttribute('role', 'dialog');
     Object.assign(w.style, { position: 'fixed', top: '6vh', left: '50%', transform: 'translateX(-50%)', width: '360px', background: 'var(--color-neutrals-n-00, #fff)', border: '1px solid #ccd', borderRadius: '12px', zIndex: 40, padding: '10px', boxShadow: '0 10px 30px rgba(0,0,0,.25)' });
     w.innerHTML = '<div class="Head">بازارسال به... <button class="X">×</button></div><div class="Body"><div class="SearchBox"><input placeholder="جستجو" style="width:100%;box-sizing:border-box;padding:6px"></div>'
       + '<div class="Tabs" style="overflow:hidden;position:relative;height:300px"><div class="Track" style="display:flex;height:100%"><div class="Pane" data-folder="0" style="flex:0 0 100%;overflow-y:auto"></div><div class="Pane" data-folder="2" style="flex:0 0 100%;overflow-y:auto"></div></div></div>'
-      + '<div class="Results" style="height:300px;overflow-y:auto;display:none"></div><div class="Chips" style="font-size:12px;min-height:16px"></div>'
+      + '<div class="Results" style="height:300px;overflow-y:auto;display:none"></div><div class="ChipsRow" style="display:flex;gap:6px;align-items:center"><div class="FwOpts" data-sentry-component="ForwardOptionsMenu" data-sentry-source-file="ForwardOptionsMenu.tsx" style="display:none"><button class="FwOptsBtn" aria-label="forward-options-menu" style="font-size:11px">⋯</button></div><div class="Chips" style="font-size:12px;min-height:16px"></div></div>'
       + '<div class="Foot" style="display:none;gap:6px;align-items:center"><textarea id="forward-caption-input" rows="1" placeholder="توضیح" style="flex:1"></textarea><button class="Send" aria-label="send-button-forward-messages">ارسال</button></div></div>';
     const input = w.querySelector('.SearchBox input');
     const panes = Array.from(w.querySelectorAll('.Pane'));
@@ -919,7 +959,8 @@
       if (searching && !window.__mockForwardNarrow) drawVirtual(results, matches(input.value), resultRow);
       const sh = document.querySelector('.MockFwSheet');
       if (sh) drawVirtual(sh.querySelector('.Results'), matches(sh.querySelector('input').value), resultRow);
-      w.querySelector('.Chips').textContent = chosen.join('، ');
+      w.querySelector('.Chips').textContent = chosen.join('، ') + (chosen.length && hideSender ? ' (بی‌نام فرستنده)' : '');
+      w.querySelector('.FwOpts').style.display = chosen.length ? '' : 'none';
       foot.style.display = chosen.length && !searching ? 'flex' : 'none';
     }
     function changed() { paint(); setTimeout(() => { if (foot.style.display !== 'none') caption.focus(); }, 0); }
@@ -951,13 +992,16 @@
     panes.concat([results]).forEach((p) => p.addEventListener('scroll', paint));
     const timer = setInterval(() => { if (!w.isConnected) { clearInterval(timer); return; } paint(); }, 200);
     function send() {
-      window.__mockForwardSends = (window.__mockForwardSends || []).concat([{ to: chosen.slice(), caption: caption.value }]);
+      window.__mockForwardSends = (window.__mockForwardSends || []).concat([{ to: chosen.slice(), caption: caption.value, hideSender }]);
       // Like ForwardModalFooter: dispatch on.forwardMessages with the chosen chats (read at call time from the module).
       const on = window.__mockRequire && window.__mockRequire('mock-msg-actions').on;
-      if (on) store.dispatch(on.forwardMessages({ destPeer: chosen.map((n) => { const c = CHATS.find((x) => x.name === n); return c ? peerOf(c.uid) : { id: 9999, type: 1 }; }), messages: [{ rid: 'r1', date: 1 }], fromPeer: { id: 1, type: 1 }, caption: caption.value || undefined }));
+      if (on) store.dispatch(on.forwardMessages({ destPeer: chosen.map((n) => { const c = CHATS.find((x) => x.name === n); return c ? peerOf(c.uid) : { id: 9999, type: 1 }; }), messages: [{ rid: 'r1', date: 1 }], fromPeer: { id: 1, type: 1 }, caption: caption.value || undefined, hideSender }));
       close();
     }
     foot.querySelector('.Send').onclick = send;
+    const opts = w.querySelector('.FwOpts');
+    opts.__reactFiber$mock = { memoizedProps: {}, return: { memoizedProps: { get hideSender() { return hideSender; }, onChangehideSender: (v) => { hideSender = !!v; window.__mockHideSenderSets = (window.__mockHideSenderSets || []).concat([hideSender]); paint(); }, hasMultipleSenders: false } } };
+    opts.querySelector('button').onclick = () => { hideSender = !hideSender; paint(); };
     window.__mockFwKeys = (e) => {
       const key = window.__mockSendKeys || 'CtrlEnter';
       const hit = e.key === 'Enter' && ((key === 'CtrlEnter' && e.ctrlKey) || (key === 'ShiftEnter' && e.shiftKey) || (key === 'Enter' && !e.ctrlKey && !e.shiftKey));
@@ -1033,7 +1077,12 @@
   window.__mockDrawRows = (el, dialogs) => {
     const uidOf = (p) => String(Number(p.id) + (Number(p.type) === 2 ? 4294967296 : 0));
     window.__mockDrawnDialogs = dialogs.length;
-    el.replaceChildren(...dialogs.map((d) => CHATS.find((c) => c.uid === uidOf(d.peer))).filter(Boolean).map((c) => buildRow(c, false)));
+    window.__mockDrawnAds = dialogs.filter((d) => d && d.ad).length;
+    el.replaceChildren(...dialogs.map((d) => {
+      if (d && d.ad) { const a = document.createElement('div'); a.className = 'item MockDialogAd'; a.setAttribute('data-sentry-component', 'DialogAd'); a.textContent = 'افتتاح شعبه (تبلیغ نمونه)'; return a; }
+      const c = d && d.peer && CHATS.find((x) => x.uid === uidOf(d.peer));
+      return c ? buildRow(c, false) : null;
+    }).filter(Boolean));
   };
   function renderPanel() {
     buildState();
@@ -1042,7 +1091,10 @@
     if (!searching && window.__mockReact) {
       // The list drawn by React through Bale's chunk loading (list-chunk.js), so the extension's hook sees it.
       if (window.__mockReact.host.parentNode !== panel) { panel.innerHTML = ''; panel.append(window.__mockReact.host); }
-      window.__mockReact.render(CHATS.filter((c) => inFolder(c.uid)).map((c) => ({ peer: peerOf(c.uid) })), folderNow);
+      // Like Bale's list data (ScrollableDialogs): an ad item {ad, placement} among the chats of the «all» folder.
+      const ds = CHATS.filter((c) => inFolder(c.uid)).map((c) => ({ peer: peerOf(c.uid) }));
+      if (folderNow === 0 && window.__mockAds !== false) ds.splice(2, 0, { ad: { id: 'ad-1' }, placement: 2 });
+      window.__mockReact.render(ds, folderNow, { shouldShowArchiveDialog: folderNow === 0 && archivedUids().size > 0, hasAdLoaded: window.__mockAds !== false, isDialogsLoaded: true, folderId: folderNow });
       return;
     }
     panel.innerHTML = '';
@@ -1307,10 +1359,13 @@
 <script src="/ext/src/features/undo/undo-main.js"></script>
 <script src="/ext/src/features/list-guard/list-guard-main.js"></script>
 <script src="/ext/src/features/emoji-keys/emoji-main.js"></script>
+<script src="/ext/src/features/forward/forward-anon-main.js"></script>
 <script src="/mock/emoji-mock.js"></script>
 <script src="/ext/src/features/search-order/search-order.js"></script>
 <script src="/ext/src/features/unread-filter/unread-filter.js"></script>
 <script src="/ext/src/features/work-mode/work-mode.js"></script>
+<script src="/ext/src/features/list-tidy/list-tidy.js"></script>
+<script src="/ext/src/features/top-bar/top-bar.js"></script>
 <script src="/ext/src/features/snippets/snippets.js"></script>
 <script src="/ext/src/features/favorites/favorites.js"></script>
 <script src="/ext/src/features/notes/notes.js"></script>
@@ -1318,6 +1373,7 @@
 <script src="/ext/src/features/chat-start/chat-start.js"></script>
 <script src="/ext/src/features/forward/forward-focus.js"></script>
 <script src="/ext/src/features/forward/forward-keys.js"></script>
+<script src="/ext/src/features/forward/forward-anon.js"></script>
 <script src="/ext/src/features/saved/saved.js"></script>
 <script src="/ext/src/features/chat-colors/chat-colors.js"></script>
 <script src="/ext/src/features/copy-text/format.js"></script>
@@ -1342,7 +1398,6 @@
 <script src="/ext/src/features/file-drag/file-drag.js"></script>
 <script src="/ext/src/features/voice-text/voice-text.js"></script>
 <script src="/ext/src/features/undo/undo.js"></script>
-<script src="/ext/src/features/undo/toast-lift.js"></script>
 <script src="/ext/src/features/attach/attach.js"></script>
 <script src="/ext/src/features/emoji-keys/emoji-keys.js"></script>
 <script src="/ext/src/features/date-jump/month.js"></script>

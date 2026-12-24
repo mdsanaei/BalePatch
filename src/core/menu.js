@@ -557,11 +557,28 @@
     btn.setAttribute('data-bp-size', footSize || 's');
     BP.isolate(btn);
     btn.addEventListener('click', (e) => { e.preventDefault(); BP.safe(spec.onClick)(e); hideTip(); setTimeout(markRail, 0); });
+    if (spec.onContext) btn.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); hideTip(); BP.safe(spec.onContext)(e); });
     btn.addEventListener('mouseenter', () => onEnter(spec, btn));
     btn.addEventListener('mouseleave', () => { if (tipFor === btn) hideTip(); });
     if (spec.isOn && spec.isOn()) btn.setAttribute('data-bp-on', '');
+    applyLook(spec, btn);
     return btn;
   }
+  // spec.look() → {label, icon}: a button whose name and icon follow a state (the four-state list view, 0.5.1).
+  function applyLook(spec, btn) {
+    if (!spec.look) return;
+    const lk = BP.safe(spec.look)();
+    if (!lk) return;
+    const sig = (lk.label || '') + '|' + (lk.icon || '');
+    if (btn.__bpLook === sig) return;
+    btn.__bpLook = sig;
+    const lab = btn.querySelector('[data-bp-rail-label]');
+    if (lab && lk.label && lab.textContent !== lk.label) lab.textContent = lk.label;
+    const svg = btn.querySelector('svg');
+    if (svg && lk.icon) svg.innerHTML = lk.icon;
+  }
+  // A button whose spec has `hidden()` returning true is not drawn (archive-rail.js: only when the account has an archive).
+  const specShown = (spec) => !spec.hidden || !BP.safe(spec.hidden)();
   // The buttons with bottom:true form a group at the rail's foot, stacked upward from the highest order (the last one
   // sits lowest). position:fixed is tried first (it does not depend on how tall Bale's item list is); if fixed lands
   // elsewhere (an ancestor's transform) or the group would cover Bale's own items in a short window, the group stays in
@@ -573,7 +590,6 @@
   // the same (footKey), so the attribute does not flip on every DOM change; when one of them changes (the page was
   // still being drawn at the first try, a resize), the largest size is tried again.
   let footFlow = false, footSize = null, footKey = '';
-  const FOOT_SIZES = ['s', 'xs'];
   const railStats = { size: '—', flow: false, tries: 0 };
   function setSize(group, s) { for (const b of group) if (b.getAttribute('data-bp-size') !== s) b.setAttribute('data-bp-size', s); }
   // Separators: a div[data-bp-rail-sep] right before the first button (from the top) of every group but the first, in
@@ -603,15 +619,34 @@
     }
     return out;
   }
+  // 0.5.1 (owner, 2026-12-09: on short screens our buttons at the foot fell out of the window; «اگر فضا کم بود،
+  // دکمه‌های بالایی را فشرده کنی تا همه جا بشوند»): Bale's own items above are compacted too, by a level on the rail
+  // (data-bp-tight, drawn by core.css): 1 = less padding, a smaller name; 2 = icon only, the name in a title. The
+  // layouts are tried from the roomiest: ours "s" with Bale's as drawn, then Bale's at 1 and at 2, then ours "xs" too;
+  // only when none fits, the flow fallback.
+  const COMBOS = [['s', 0], ['s', 1], ['s', 2], ['xs', 2]];
+  let footTight = 0;
+  function setTight(rail, n) {
+    const want = n ? String(n) : null;
+    if (rail.getAttribute('data-bp-tight') !== want) { if (want) rail.setAttribute('data-bp-tight', want); else rail.removeAttribute('data-bp-tight'); }
+    railStats.tight = n;
+    // Icon only: Bale's name becomes the item's title, so it still shows on hover.
+    for (const d of railItems(rail)) {
+      const name = d.getAttribute('data-bp-name') || ((d.lastElementChild || d).textContent || '').trim();
+      if (!d.hasAttribute('data-bp-name') && name) d.setAttribute('data-bp-name', name);
+      if (n >= 2) { if (!d.title && name) { d.title = name; d.setAttribute('data-bp-title', ''); } } else if (d.hasAttribute('data-bp-title')) { d.removeAttribute('title'); d.removeAttribute('data-bp-title'); }
+    }
+  }
   function placeFoot(rail) {
     const specs = railSpecs.filter((sp) => sp.bottom && rail.querySelector(`[data-bp-rail="${sp.id}"]`)).sort((a, b) => b.order - a.order);
     const group = specs.map((sp) => rail.querySelector(`[data-bp-rail="${sp.id}"]`));
-    if (!group.length) return;
+    if (!group.length) { setTight(rail, 0); return; }
     const seps = separators(rail, specs, group); // button → the separator above it
     const flow = () => {
       footFlow = true;
       footSize = 'xs';
       setSize(group, 'xs');
+      setTight(rail, 2);
       group.forEach((b) => Object.assign(b.style, { position: '', top: '', left: '', zIndex: '', marginTop: '' }));
       for (const sep of seps.values()) Object.assign(sep.style, { position: '', top: '', left: '', zIndex: '', margin: '' });
       group[group.length - 1].style.marginTop = 'auto';
@@ -621,12 +656,15 @@
     if (r.height < 100) return;
     railStats.separators = seps.size;
     const others = Array.from(rail.querySelectorAll('div[style*="order"]')).filter((d) => !d.closest('[data-bp-rail]') && !d.hasAttribute('data-bp-rail-sep') && !group.some((b) => d.contains(b)));
-    const lowest = others.reduce((m, d) => Math.max(m, d.getBoundingClientRect().bottom), 0);
-    const key = window.innerHeight + '|' + Math.round(lowest) + '|' + group.length;
+    const lowestNow = () => others.reduce((m, d) => Math.max(m, d.getBoundingClientRect().bottom), 0);
+    // The key leaves out where Bale's items end, since compacting them moves it.
+    const key = window.innerHeight + '|' + Math.round(r.height) + '|' + group.length + '|' + others.length;
     if (key !== footKey) { footKey = key; footFlow = false; footSize = null; }
     if (footFlow) { flow(); return; }
-    const fits = (s) => {
+    const fits = (s, tight) => {
       railStats.tries += 1;
+      setTight(rail, tight);
+      const lowest = lowestNow();
       setSize(group, s);
       let y = r.bottom - 10;
       const want = [], lines = [];
@@ -649,14 +687,14 @@
       return want[want.length - 1][1] >= lowest + 6;
     };
     if (footSize) {
-      const ok = fits(footSize);
+      const ok = fits(footSize, footTight);
       if (ok) return;
       if (ok === null) { flow(); return; }
     }
-    for (const s of FOOT_SIZES) {
-      const ok = fits(s);
+    for (const [s, tight] of COMBOS) {
+      const ok = fits(s, tight);
       if (ok === null) { flow(); return; }
-      if (ok) { footSize = s; railStats.size = s; railStats.flow = false; return; }
+      if (ok) { footSize = s; footTight = tight; railStats.size = s; railStats.flow = false; return; }
     }
     flow();
   }
@@ -765,9 +803,11 @@
   // a shape of our own, so it is not mistaken for one of Bale's items.
   function markRail() {
     for (const spec of railSpecs) {
-      if (!spec.isOn) continue;
       const b = BP.railElement(spec.id);
       if (!b) continue;
+      applyLook(spec, b);
+      if (spec.badge) { const on = !!BP.safe(spec.badge)(); if (on !== b.hasAttribute('data-bp-dot')) { if (on) b.setAttribute('data-bp-dot', ''); else b.removeAttribute('data-bp-dot'); } }
+      if (!spec.isOn) continue;
       const want = !!BP.safe(spec.isOn)();
       if (want !== b.hasAttribute('data-bp-on')) { if (want) b.setAttribute('data-bp-on', ''); else b.removeAttribute('data-bp-on'); }
     }
@@ -778,7 +818,13 @@
     if (!rail) return;
     let list = null;
     for (const spec of railSpecs) {
-      if (rail.querySelector(`[data-bp-rail="${spec.id}"]`)) continue;
+      const have = rail.querySelector(`[data-bp-rail="${spec.id}"]`);
+      if (!specShown(spec)) {
+        if (have) { const sep = have.previousElementSibling; if (sep && sep.hasAttribute('data-bp-rail-sep')) sep.remove(); have.remove(); footKey = ''; }
+        continue;
+      }
+      if (have) continue;
+      footKey = '';
       list = list || railItems(rail);
       if (!list.length) return;
       const src = plainItem(list);
@@ -789,6 +835,7 @@
   }
   BP.railButton = (spec) => { railSpecs.push(spec); BP.safe(renderRail)(); };
   BP.railElement = (id) => document.querySelector(`[data-bp-rail="${id}"]`);
+  BP.railRender = () => BP.safe(renderRail)(); // after a spec's hidden() changed
   BP.onDomChange(renderRail);
   let resizeTimer = 0;
   window.addEventListener('resize', () => {
@@ -836,8 +883,11 @@
       ...(() => { const m = BP.dateJump ? BP.dateJump.stats() : null; return m ? { djOpens: m.opens, djJumps: m.jumps, djLanded: m.landed, djLater: m.later, djUnknown: m.unknown, djFailed: m.failed, djReason: m.lastReason || '—', djCal: m.cal, djChats: m.chats, djDays: m.days, djFirst: m.first || '—', djLearned: m.learned, djFromHistory: m.fromHistory, djFromPage: m.fromPage, djFromServer: m.fromServer, djScans: m.scans, djScanDone: m.scanDone, djScanCalls: m.scanCalls, djScanErrors: m.scanErrors, djScanFailed: m.scanFailed, djLastScan: m.lastScan || '—', djMonthsRead: m.monthsRead, djHist: (() => { const r = BP.chatOps ? BP.chatOps('days') : null; return r ? (r.ok ? (r.found ? r.count + '/' + (r.days || []).length + (r.start ? '/start' : '') : 'no-history') : r.reason) : '—'; })() } : { djOpens: -1 }; })(),
       ...(() => { const a = BP.attach ? BP.attach.stats() : null; return a ? { atInputs: a.inputs, atMultiple: a.multiple, atDialogs: a.dialogs, atPicks: a.picks, atSingle: a.single, atMulti: a.multi, atMax: a.maxFiles, atFixed: a.fixed, atTips: a.tips } : { atInputs: -1 }; })(),
       ...(() => { const m = BP.emojiKeys ? BP.emojiKeys.stats() : null; return m ? { ekOpens: m.opens, ekNoPanel: m.noPanel, ekNoPicker: m.noPicker, ekMoves: m.moves, ekInserts: m.inserts, ekKeeps: m.keeps, ekSearches: m.searches, ekCloses: m.closes, ekTabSwitch: m.tabSwitch, ekRetries: m.retries, ekWaitMs: m.waitMs, ekBtnProps: m.btnProps, ekWhy: m.lastWhy || '—', ekOpenBy: (m.main && m.main.openBy) || '—', ekCloseBy: (m.main && m.main.closeBy) || '—', ekButton: !!document.querySelector('[aria-label="emoji-icon"]'), ekPanel: !!document.querySelector('[data-testid="picker-panel"]') } : { ekOpens: -1 }; })(),
-      ...(() => { const m = BP.undo ? BP.undo.stats() : null; return m && !m.missing ? { udOn: m.on, udPending: m.pending, udHooked: m.hooked, udTries: m.tries, udReq: m.req, udModule: m.module, udHeldF: m.heldForward, udHeldD: m.heldDelete, udHeldE: m.heldEdit, udHeldL: m.heldLeave, udHeldC: m.heldClear, udHeldB: m.heldBlock, udHeldK: m.heldKick, udEarly: m.early, udNoUser: m.noUserPassed, udUndone: m.undone, udCommitted: m.committed, udNow: m.commitNow, udSdk: m.viaSdk, udPassed: m.passed, udRetry: m.retryPassed, udUnload: m.unloadCommits, udErrors: m.errors, udLastError: m.lastError || '—', udToast: m.toastFound, udShown: m.toastShown, udFallback: m.toastFallback, udSendHook: m.sendHook, udCaptured: m.captured, udReversed: m.reversed, udRevFail: m.reverseFailed, udLastRev: m.lastReverse || '—', udRowsHidden: m.rowsHidden, udClosed: m.chatsClosed, udExpired: m.expired, udBaleToasts: m.baleToasts, udMerged: m.merged, udMergedLate: m.mergedLate, udQuieted: m.quieted, udOwnWait: m.ownAfterWait } : { udOn: -1 }; })(),
-      ...(() => { const t = BP.toastLift ? BP.toastLift.stats() : null; return t ? { tlLifts: t.lifts, tlDrops: t.drops, tlRestored: t.restored, tlKept: t.kept, tlMax: t.maxLift, tlNow: t.nowLift, tlNoScroller: t.noScroller } : { tlLifts: -1 }; })(),
+      ...(() => { const m = BP.undo ? BP.undo.stats() : null; return m && !m.missing ? { udOn: m.on, udPending: m.pending, udHooked: m.hooked, udTries: m.tries, udReq: m.req, udModule: m.module, udHeldF: m.heldForward, udHeldD: m.heldDelete, udHeldE: m.heldEdit, udHeldL: m.heldLeave, udHeldC: m.heldClear, udHeldB: m.heldBlock, udHeldK: m.heldKick, udEarly: m.early, udNoUser: m.noUserPassed, udUndone: m.undone, udCommitted: m.committed, udNow: m.commitNow, udSdk: m.viaSdk, udPassed: m.passed, udRetry: m.retryPassed, udUnload: m.unloadCommits, udErrors: m.errors, udLastError: m.lastError || '—', udSendHook: m.sendHook, udCaptured: m.captured, udReversed: m.reversed, udRevFail: m.reverseFailed, udLastRev: m.lastReverse || '—', udRowsHidden: m.rowsHidden, udClosed: m.chatsClosed, udExpired: m.expired, udBaleToasts: m.baleToasts, udQuieted: m.quieted, udReplaced: m.replaced, udFlushed: m.flushed, udFlushKept: m.flushKept, udNotes: m.notes, udBars: m.bar && m.bar.bars, udDismissed: m.bar && m.bar.dismissed, udStuck: m.bar && m.bar.stuck, udAtChat: m.bar && m.bar.placedChat, udAtList: m.bar && m.bar.placedList, udAtWindow: m.bar && m.bar.placedWindow } : { udOn: -1 }; })(),
+      ...(() => { const t = BP.topBar ? BP.topBar.stats() : null; return t ? { tbHide: t.hideStories, tbPeek: t.peek, tbPeeks: t.peeks, tbApi: t.storyApi, tbState: t.storyState, tbRow: t.rowVisible, tbUnseen: t.unseen, tbOwners: t.owners, tbLogoMods: t.logoModules, tbLogoWrapped: t.logoWrapped, tbLogoStripped: t.logoStripped, tbResets: t.storyResets, tbTrips: t.storyTrips, tbGuard: t.storyGuard, tbAvatars: document.querySelectorAll('[data-sentry-component="AppBarFC"] [data-sentry-component*="Stor"], [data-sentry-component="NewStoriesAvatar"]').length, fmOn: t.folderMenu, fmFolded: t.folded, fmButton: t.button, fmTabs: t.tabsNow, fmSearch: t.searchBar, fmWrapper: t.wrapper, fmOpens: t.menuOpens, fmPicks: t.picks, fmPlaced: t.placed, fmUnplaced: t.unplaced } : { tbHide: null }; })(),
+      ...(() => { const t = BP.listTidy ? BP.listTidy.stats() : null; return t ? { ltHideAds: t.hideAds, ltArchiveRail: t.archiveRail, ltHasArchive: t.hasArchive, ltArchiveRow: t.archiveRow, ltTotal: t.total, ltUnread: t.unread, ltButton: t.button, ltOpens: t.opens, ltBacks: t.backs, ltAdsHidden: t.adsHidden, ltHeaderDropped: t.headerDropped, ltSponsoredNow: t.sponsoredNow, ltAdsDrawn: document.querySelectorAll('[data-sentry-component="DialogAd"], [data-sentry-component="BannerAd"]').length } : { ltHideAds: null }; })(),
+      ...(() => { const f = BP.forwardAnon ? BP.forwardAnon.stats() : null; return f ? { faPicks: f.picks, faNoItem: f.noItem, faArms: f.arms, faApplied: f.applied, faPatched: f.patched, faKept: f.kept, faUserTook: f.userTook, faSent: f.sent, faClosed: f.closed, faExpired: f.expired, faPills: f.pills, faCancels: f.cancels, faErrors: f.errors, faLastError: f.lastError || '—' } : { faPicks: -1 }; })(),
+      ...(() => { const v = BP.listView ? BP.listView.stats() : null; return v ? { lvState: BP.listView.state ? BP.listView.state() : '—', lvCycles: v.cycles || 0 } : { lvState: '—' }; })(),
       ...(() => { const m = BP.copyName ? BP.copyName.stats() : null; return m ? { cnCopies: m.copies, cnStore: m.fromStore, cnHeader: m.fromHeader, cnList: m.fromList, cnRow: m.fromRow, cnNone: m.none, cnMenu: m.menu, cnRowMenu: m.row, cnKeys: m.keys, cnPalette: m.palette, cnFailed: m.failed } : { cnCopies: -1 }; })(),
       ...(() => { const m = BP.listGuard ? BP.listGuard.stats() : null; if (!m || m.missing) return { lgOn: 'no-answer' }; const j = (m.jumpsList || []).slice(-3).reverse().map((x) => `${x.from}→${x.to} (${x.view}) ${x.url} ${x.sinceUrl}ms by ${x.by}${x.restored ? ' ✓' : ''} ${x.mode}`).join(' ‖ '); return { lgOn: m.on, lgTracked: m.tracked, lgScrollers: m.scrollers, lgJumps: m.jumps, lgDown: m.down, lgUp: m.up, lgRestored: m.restored, lgGaveUp: m.gaveUp, lgPaused: m.paused, lgSets: m.sets, lgErrors: m.errors, lgLastError: m.lastError || '—', lgLast: j || '—' }; })(),
       ...(() => { const m = BP.chatMenu ? BP.chatMenu.stats() : null; return m ? { chmOpens: m.opens, chmMenus: m.menus, chmInjected: m.injected, chmNoTemplate: m.noTemplate, chmNoKey: m.noKey, chmPicks: m.picks, chmClosed: m.closed, chmLeftOpen: m.leftOpen, chmNow: m.now, chmMore: m.more } : { chmOpens: -1 }; })(),
@@ -876,8 +926,8 @@
       ...(() => { const v = BP.videoSeek ? BP.videoSeek.stats() : null; return v ? { vsControls: v.controlsNow, vsTrack: v.trackNow, vsVideo: v.videoNow, vsSrc: v.src, vsReady: v.readyState, vsDuration: v.duration, vsSeekPct: v.seekPct, vsPresses: v.presses, vsDrags: v.drags, vsSeeks: v.seeks, vsLanded: v.landed, vsMissed: v.missed, vsNotSeekable: v.notSeekable, vsNoVideo: v.noVideo, vsNoDuration: v.noDuration, vsHovers: v.hovers, vsErrors: v.errors, vsLastMiss: v.lastMiss || '—', vsLastError: v.lastError || '—', vsByTarget: v.byTarget, vsByPoint: v.byPoint, vsOnTop: v.lastOnTop || '—', vsDownsIn: v.downsInControls, vsShown: v.trackShown } : { vsControls: 'no-answer' }; })(),
       ...(() => { const p = BP.chatPin ? BP.chatPin.stats() : null; const st = BP.chatOps ? BP.chatOps('pinstate') : null; return p ? { cpinClicks: p.clicks, cpinPins: p.pins, cpinUnpins: p.unpins, cpinFailed: p.failed, cpinReason: p.lastReason, cpinNoType: p.noType, cpinState: st && st.ok ? (st.pinned ? 'سنجاق‌شده' : 'سنجاق‌نشده') + ' / ' + st.count : (st ? st.reason : '—') } : { cpinClicks: -1 }; })(),
       ...(() => { const s = BP.saved ? BP.saved.stats() : null; const me = BP.chatOps ? BP.chatOps('me') : null; return s ? { svId: !!(me && me.ok), svReason: me && !me.ok ? me.reason : '—', svOpens: s.opens, svBacks: s.backs, svFailed: s.failed } : { svOpens: -1 }; })(),
-      ...(() => { const r = BP.railStats ? BP.railStats() : null; return r ? { rlSize: r.size, rlFlow: r.flow, rlTries: r.tries, rlSeps: r.separators || 0, rlSepsDrawn: Array.from(document.querySelectorAll('[data-bp-rail-sep]')).filter((n) => n.getClientRects().length).length } : { rlSize: '—' }; })(),
-      ...(() => { const r = BP.listView && BP.listView.nativeStats ? BP.listView.nativeStats() : null; return r ? { lfHooked: r.hooked, udModules: r.undoModules, udExports: r.undoExports, udCreators: r.undoCreators, udCalls: r.undoCalls, udHookErrors: r.undoErrors, lfChunks: r.chunks, lfModules: r.wrappedModules, lfExports: r.wrappedExports, lfReact: r.react, lfMain: r.mainMounted, lfMode: r.mode || 'none', lfKept: r.kept, lfDropped: r.dropped, lfRenders: r.renders, lfNoData: r.noData, lfErrors: r.errors, lfLastError: r.lastError || '—', tsModules: r.toastModules, tsFns: r.toastFns, tsCalls: r.toastCalls, tsChanged: r.toastChanged, tsSkipped: r.toastSkipped } : { lfHooked: 'no-answer' }; })(),
+      ...(() => { const r = BP.railStats ? BP.railStats() : null; return r ? { rlSize: r.size, rlFlow: r.flow, rlTries: r.tries, rlTight: r.tight || 0, rlOut: (() => { const b = Array.from(document.querySelectorAll('[data-bp-rail]')).filter((n) => n.getClientRects().length); return b.filter((n) => { const g = n.getBoundingClientRect(); return g.bottom > window.innerHeight + 1 || g.top < 0; }).length; })(), rlSeps: r.separators || 0, rlSepsDrawn: Array.from(document.querySelectorAll('[data-bp-rail-sep]')).filter((n) => n.getClientRects().length).length } : { rlSize: '—' }; })(),
+      ...(() => { const r = BP.listView && BP.listView.nativeStats ? BP.listView.nativeStats() : null; return r ? { lfHooked: r.hooked, udModules: r.undoModules, udExports: r.undoExports, udCreators: r.undoCreators, udCalls: r.undoCalls, udHookErrors: r.undoErrors, lfChunks: r.chunks, lfModules: r.wrappedModules, lfExports: r.wrappedExports, lfReact: r.react, lfMain: r.mainMounted, lfMode: r.mode || 'none', lfKept: r.kept, lfDropped: r.dropped, lfRenders: r.renders, lfNoData: r.noData, lfErrors: r.errors, lfLastError: r.lastError || '—', tsModules: r.toastModules, tsFns: r.toastFns, tsCalls: r.toastCalls, tsChanged: r.toastChanged, tsSkipped: r.toastSkipped, scModules: r.searchCountModules, scWrapped: r.searchCountWrapped, scRows: r.searchRows, scCounted: r.searchCounted, scMuted: r.searchMuted, scNoDialog: r.searchNoDialog } : { lfHooked: 'no-answer' }; })(),
       ...(() => { const w = BP.workMode ? BP.workMode.stats() : null; return w ? { wmOn: w.on, wmView: w.view, wmShown: w.shown, wmMuted: w.muted, wmFolder: w.folder, wmLoadMore: w.loadMore, wmToggles: w.toggles, wmRestored: w.restored } : { wmOn: null }; })(),
       ...(() => { const o = BP.searchOrder ? BP.searchOrder.stats() : null; return o && !o.missing ? { soOn: o.on, soHooked: o.hooked, soNow: o.now, soChats: o.chats, soReplaced: o.replaced, soRefreshed: o.refreshed, soBaleLoads: o.baleLoads, soBaleEntries: o.baleEntries, soBaleMax: o.baleMax, soNotApplied: o.notApplied, soRestores: o.restores, soErrors: o.errors, soLastError: o.lastError || '—', soTrips: o.trips, soStopped: o.stopped, soHeld: o.held } : { soOn: null, soHooked: false }; })(),
     };

@@ -1,0 +1,8 @@
+/* Bale's ads hidden while «پنهان کردن تبلیغ‌های بله» is on (list-tidy.js sets html[data-bp-noads]). The chat list's ad
+   rows are taken out of Bale's list data instead (list-filter-main.js), since a hidden row would leave an empty slot in
+   its virtual list. */
+html[data-bp-noads] [data-sentry-component="createSponsoredMessageItem"],
+html[data-bp-noads] [data-sentry-component="SponsoredMessageFC"],
+html[data-bp-noads] [data-sentry-component="SponsoredMessageWithImageFC"],
+html[data-bp-noads] [data-sentry-component="DialogHeaderAd"],
+html[data-bp-noads] [data-sentry-component="BannerAd"] { display: none !important; }

@@ -1,0 +1,12 @@
+/* «بی‌نام فرستنده» over Bale's forward window while «بازارسال بی‌نام» is on (forward-anon.js). */
+.bp-fa-pill {
+  position: fixed; z-index: 2147483640; display: inline-flex; align-items: center; gap: 6px; padding: 3px 6px 3px 11px;
+  border-radius: 999px; background: var(--bp-bg); border: 1px solid color-mix(in srgb, var(--color-primary-p-50, #00b894) 45%, transparent);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, .14); color: var(--bp-text); font-size: 12.5px; line-height: 20px; white-space: nowrap;
+}
+.bp-fa-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--color-primary-p-50, #00b894); }
+.bp-fa-x {
+  width: 20px; height: 20px; border: 0; border-radius: 50%; background: var(--bp-soft); color: var(--bp-sub); font: inherit;
+  font-size: 14px; line-height: 20px; padding: 0; cursor: pointer;
+}
+.bp-fa-x:hover { color: var(--bp-text); }

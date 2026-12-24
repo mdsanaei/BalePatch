@@ -7,7 +7,10 @@
   if (!BP || BP.savedReady) return;
   BP.savedReady = true;
 
-  const ICON = '<path d="M7 3.8h10a1.2 1.2 0 0 1 1.2 1.2v15.2l-6.2-4-6.2 4V5A1.2 1.2 0 0 1 7 3.8z" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linejoin="round"/>';
+  // Bale's own icon for «فضای شخصی» (bi-Bookmark, the one its message menu shows for «forward to saved messages»;
+  // module 20304 in the build of 2026-12-09), so ours matches (owner, 2026-12-09).
+  const ICON = '<path fill="var(--bi-color, currentColor)" fill-rule="evenodd" clip-rule="evenodd" d="M6.029 4.265c-.588.45-.982 1.172-.982 2.357v14.39c.001.04.01.08.028.117a.239.239 0 0 0 .308.088l5.926-3.246a1.491 1.491 0 0 1 1.418 0l.002.001 5.957 3.244a.33.33 0 0 0 .134.033.23.23 0 0 0 .224-.23V6.44c0-1.107-.397-1.782-.994-2.21-.638-.458-1.603-.702-2.833-.702H8.874c-1.267 0-2.222.26-2.845.738M4.416 21.487l-.664.348c-.13-.248-.2-.523-.205-.803V6.622c0-1.561.544-2.762 1.57-3.548.99-.758 2.323-1.047 3.757-1.047h6.343c1.388 0 2.711.269 3.707.983 1.037.743 1.62 1.899 1.62 3.429v14.58a1.73 1.73 0 0 1-1.73 1.73h-.012a1.829 1.829 0 0 1-.806-.201l-.016-.009-5.962-3.246-5.924 3.245-.014.008a1.738 1.738 0 0 1-2.318-.692z"/>'
+    + '<path fill="var(--bi-color, currentColor)" fill-rule="evenodd" clip-rule="evenodd" d="M7.621 9.32a.75.75 0 0 1 .75-.75h7.295a.75.75 0 0 1 0 1.5H8.371a.75.75 0 0 1-.75-.75"/>';
   const stats = { opens: 0, backs: 0, failed: 0, lastReason: '—' };
   let before = null; // the chat that was open when «فضای شخصی» was opened
 

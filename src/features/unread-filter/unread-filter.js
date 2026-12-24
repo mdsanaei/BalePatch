@@ -19,7 +19,10 @@
   const SS_KEY = 'balepatch:unreadFilter:on'; // per tab, like Bale's own selected folder
   let on = false;      // the unread list (Alt+U)
   let workOn = false;  // work mode (set by work-mode.js)
-  const mode = () => (on ? 'unread' : workOn ? 'work' : null);
+  // Since 0.5.1 the two are one rail button with four states (owner, 2026-12-09: «یک دکمه کن که با کلیک کردن روش چند
+  // حالت ترکیبی (4 حالت) حاصل بشه»): all chats; work (muted hidden); unread of work (unread and not muted, what the
+  // unread view alone used to show); unread (every unread chat, muted ones too).
+  const mode = () => (on && workOn ? 'unread' : on ? 'unread-all' : workOn ? 'work' : null);
   let box = null;
   let lastSig = '';
   // ---- Bale's own list, filtered in the page (list-filter-main.js) ----
@@ -159,26 +162,27 @@
   const FOLDER_NAMES = { 1: 'شخصی', 2: 'گروه‌ها', 3: 'کانال‌ها', 4: 'بازوها', 10: 'خوانده‌نشده', 11: 'بایگانی' };
   function render() {
     if (!box) return;
-    const work = mode() === 'work';
+    const m = mode();
+    const work = m === 'work';
+    const withMuted = m === 'unread-all';
     const res = BP.data(work ? 'work' : 'unread');
     if (!res.ok) { stats.noData += 1; stats.lastReason = res.reason || 'no-answer'; }
     const here = BP.chatKey();
-    const list = !res.ok ? [] : work ? res.list : res.list.filter((x) => (x.count || x.marked || x.uid === here) && (!x.muted || x.uid === here));
+    const list = !res.ok ? [] : work ? res.list : res.list.filter((x) => (x.count || x.marked || x.uid === here) && (withMuted || !x.muted || x.uid === here));
     const shown = work ? list.filter((x) => !x.muted).length : list.filter((x) => x.count || x.marked).length;
     if (work && res.ok) { stats.workShown = shown; stats.workMuted = res.muted; stats.workFolder = res.folder; }
-    const sig = JSON.stringify([work, res.ok, res.muted, res.folder, here, list.map((x) => [x.uid, x.count, x.marked, x.pin, x.name, x.last, work ? x.date : 0, BP.chatColors ? BP.chatColors.colorOf(x.uid) : null])]);
+    const sig = JSON.stringify([m, res.ok, res.muted, res.folder, here, list.map((x) => [x.uid, x.count, x.marked, x.pin, x.name, x.last, work ? x.date : 0, BP.chatColors ? BP.chatColors.colorOf(x.uid) : null])]);
     if (sig === lastSig) { place(); return; }
     lastSig = sig;
     const folderName = work && res.ok && res.folder ? res.folderName || FOLDER_NAMES[res.folder] || 'پوشه' : '';
+    const unreadName = withMuted ? 'همهٔ ناخوانده‌ها' : 'ناخوانده‌های کار';
     const title = work
       ? `حالت کار${folderName ? ' · ' + folderName : ''}${shown ? ': ' + BP.faDigits(shown) : ''}`
-      : shown ? `ناخوانده‌ها: ${BP.faDigits(shown)}` : 'ناخوانده‌ها';
+      : shown ? `${unreadName}: ${BP.faDigits(shown)}` : unreadName;
     box.classList.toggle('bp-uf-work', work);
     const head = BP.el('div', { class: 'bp-uf-head' }, [
       BP.el('div', { class: 'bp-uf-title', text: title }),
-      work
-        ? BP.el('button', { class: 'bp-link', type: 'button', text: 'پایان حالت کار (Alt+W)', onclick: () => setWork(false) })
-        : BP.el('button', { class: 'bp-link', type: 'button', text: workOn ? 'بازگشت به حالت کار (Alt+U)' : 'همهٔ گفت‌وگوها (Alt+U)', onclick: () => toggle(false) }),
+      BP.el('button', { class: 'bp-link', type: 'button', text: 'همهٔ گفت‌وگوها', onclick: () => setView(false, false) }),
     ]);
     const rows = list.map((x) => {
       const name = x.name || BP.chatName(x.uid) || 'گفت‌وگو';
@@ -211,7 +215,7 @@
     else if (!res.ok) empty = BP.el('div', { class: 'bp-uf-empty', text: `فهرست ناخوانده‌ها از بله خوانده نشد (کد ${res.reason || 'no-answer'}). اگر در بله پوشهٔ «خوانده‌نشده» را بسازید (دکمهٔ + کنار پوشه‌ها ← پوشه‌های پیشنهادی)، Alt+U همان را باز می‌کند.` });
     else if (!shown) empty = BP.el('div', { class: 'bp-uf-empty', text: work ? 'در این پوشه گفت‌وگوی با صدایی نیست' : 'پیام ناخوانده‌ای نیست' });
     let foot = null;
-    if (res.ok && res.muted) {
+    if (res.ok && res.muted && !withMuted) {
       foot = BP.el('div', { class: 'bp-uf-foot', text: work
         ? `${BP.faDigits(res.muted)} گفت‌وگوی بی‌صدا پنهان است. پایین رفتن در این فهرست گفت‌وگوهای قدیمی‌تر را از بله می‌آورد.`
         : `${BP.faDigits(res.muted)} گفت‌وگوی بی‌صدا هم ناخوانده دارد که نشان داده نمی‌شود.` });
@@ -321,15 +325,78 @@
     document.dispatchEvent(new CustomEvent('balepatch:work-changed', { detail: workOn ? '1' : '' }));
   }
 
-  // The rail button «ناخوانده» (order 91, the first group of the rail's foot, under «حالت کار») toggles the same view.
-  BP.railButton({ id: 'unread', order: 91, group: 'view', bottom: true, title: 'فقط گفت‌وگوهای ناخوانده', label: 'ناخوانده', icon: RAIL_ICON, keys: 'Alt+U',
-    tip: 'فقط گفت‌وگوهایی را نشان می‌دهد که پیام ناخوانده دارند و بی‌صدا نیستند. زدن دوباره همه را برمی‌گرداند.', isOn: () => on, onClick: () => toggle() });
+  // ---- one rail button for both (0.5.1) ----
+  // Each click flips one of the two switches, so the four states come in this order: all → work → unread of work →
+  // unread (muted too) → all. A right-click opens a short list of the four to pick one directly. Alt+W and Alt+U still
+  // flip work mode and the unread view on their own.
+  const C = 'var(--bi-color, currentColor)', G = 'var(--color-primary-p-50, #00b894)';
+  const WORK_ICON = `<rect x="3.5" y="7.5" width="17" height="11.5" rx="2" stroke="${C}" stroke-width="1.6" fill="none"/><path d="M9 7.5V6a1.6 1.6 0 0 1 1.6-1.6h2.8A1.6 1.6 0 0 1 15 6v1.5M3.5 12.5h17" stroke="${C}" stroke-width="1.6" fill="none"/>`;
+  const STATES = [
+    { key: 'all', work: false, unread: false, label: 'همه', name: 'همهٔ گفت‌وگوها', text: 'فهرست همان فهرست خود بله است.',
+      icon: `<path d="M9 6.5h11M9 12h11M9 17.5h11" stroke="${C}" stroke-width="1.6" stroke-linecap="round"/><circle cx="5" cy="6.5" r="1.2" fill="${C}"/><circle cx="5" cy="12" r="1.2" fill="${C}"/><circle cx="5" cy="17.5" r="1.2" fill="${C}"/>` },
+    { key: 'work', work: true, unread: false, label: 'حالت کار', name: 'حالت کار', text: 'گفت‌وگوهای بی‌صدا پنهان‌اند.',
+      icon: WORK_ICON + `<path d="M17.2 2.6l3.6 3.6" stroke="${G}" stroke-width="1.8" stroke-linecap="round"/>` },
+    { key: 'work-unread', work: true, unread: true, label: 'ناخواندهٔ کار', name: 'ناخوانده‌های کار', text: 'فقط ناخوانده‌هایی که بی‌صدا نیستند.',
+      icon: WORK_ICON + `<circle cx="18.8" cy="5" r="2.7" fill="${G}"/>` },
+    { key: 'unread', work: false, unread: true, label: 'ناخوانده', name: 'همهٔ ناخوانده‌ها', text: 'همهٔ گفت‌وگوهای ناخوانده، بی‌صداها هم.', icon: RAIL_ICON },
+  ];
+  const stateNow = () => STATES.find((s) => s.work === workOn && s.unread === on) || STATES[0];
+  function setView(work, unread, quiet) {
+    const changedWork = !!work !== workOn, changedUnread = !!unread !== on;
+    if (!changedWork && !changedUnread) return;
+    if (changedWork) { if (BP.workMode) BP.workMode.set(!!work, true); else setWork(!!work); }
+    if (changedUnread) toggle(!!unread);
+    if (!quiet) { const s = stateNow(); BP.toast(`فهرست: ${s.name}. ${s.text}`); }
+    if (BP.markRail) BP.markRail();
+  }
+  function cycle(back) {
+    const i = STATES.indexOf(stateNow());
+    const s = STATES[(i + (back ? STATES.length - 1 : 1)) % STATES.length];
+    stats.cycles = (stats.cycles || 0) + 1;
+    setView(s.work, s.unread);
+  }
+  // Right-click: the four states in a short list beside the button.
+  let pick = null;
+  function closePick() { if (pick) { pick.remove(); pick = null; } }
+  function openPick(e) {
+    closePick();
+    const btn = BP.railElement('view');
+    const cur = stateNow();
+    pick = BP.isolate(BP.el('div', { class: 'bp-lv-pick bp-ui', dir: 'rtl', role: 'menu' }, STATES.map((s) => {
+      const ic = BP.el('span', { class: 'bp-lv-ic' });
+      ic.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none">${s.icon}</svg>`;
+      return BP.el('button', { type: 'button', role: 'menuitemradio', 'aria-checked': String(s === cur), class: 'bp-lv-row' + (s === cur ? ' bp-on' : ''), onclick: () => { closePick(); setView(s.work, s.unread); } }, [
+        ic, BP.el('span', { class: 'bp-lv-text' }, [BP.el('b', { text: s.name }), BP.el('small', { text: s.text })]),
+      ]);
+    })));
+    document.body.append(pick);
+    const r = (btn || e.target).getBoundingClientRect(), pr = pick.getBoundingClientRect();
+    const onRight = r.left > window.innerWidth / 2;
+    Object.assign(pick.style, {
+      left: Math.max(8, onRight ? r.left - pr.width - 8 : r.right + 8) + 'px',
+      top: Math.max(8, Math.min(window.innerHeight - pr.height - 8, r.top + r.height / 2 - pr.height / 2)) + 'px',
+    });
+    const first = pick.querySelector('.bp-on') || pick.querySelector('button');
+    if (first) first.focus();
+    setTimeout(() => {
+      const away = (ev) => { if (pick && !pick.contains(ev.target)) { closePick(); window.removeEventListener('pointerdown', away, true); } };
+      window.addEventListener('pointerdown', away, true);
+    }, 0);
+  }
+  window.addEventListener('keydown', (e) => { if (pick && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePick(); } }, true);
+  BP.railButton({ id: 'view', order: 90, group: 'view', bottom: true, title: 'نمای فهرست گفت‌وگوها', label: 'همه', icon: STATES[0].icon, keys: ['Alt+W حالت کار', 'Alt+U ناخوانده'],
+    look: () => { const s = stateNow(); return { label: s.label, icon: s.icon }; },
+    tip: () => {
+      const cur = stateNow();
+      return STATES.map((s) => (s === cur ? '● ' : '○ ') + s.name).join('\n') + '\nکلیک: حالت بعدی · کلیک راست: انتخاب';
+    },
+    isOn: () => on || workOn, onClick: (e) => cycle(e && e.shiftKey), onContext: openPick });
 
   window.addEventListener('keydown', (e) => {
     if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === 'KeyU') {
       e.preventDefault();
       e.stopPropagation();
-      toggle();
+      setView(workOn, !on);
     }
   }, true);
   BP.onDataChange(render);
@@ -364,5 +431,5 @@
   };
   const nativeStats = () => listFilter('status');
   BP.unreadFilter = { toggle, isOn: () => on, stats: allStats };
-  BP.listView = { setWork, workOn: () => workOn, shown: () => (mode() ? mode() + (native ? '-bale' : '-overlay') : null), native: () => native, nativeStats, stats: allStats };
+  BP.listView = { setWork, setView, cycle, state: () => stateNow().key, workOn: () => workOn, shown: () => (mode() ? mode() + (native ? '-bale' : '-overlay') : null), native: () => native, nativeStats, stats: allStats };
 })();

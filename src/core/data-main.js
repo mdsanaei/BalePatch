@@ -256,6 +256,27 @@
     return { ok: true, folder: folderId, folderName: folder && folder.name ? String(folder.name) : '', folders: folders.length, archived: archived.size, loaded: mapValues(fd.dialogs).length, inView, muted, noType, list };
   }
 
+  // The archive (folder 11) for the rail button of archive-rail.js (0.5.1): how many chats it holds and how many of
+  // them have unread messages and are not muted (Bale's archive row shows those names in bold).
+  function archiveInfo() {
+    const st = findStore();
+    if (!st) return { ok: false, reason: 'no-store' };
+    const state = st.getState();
+    const fd = state.dialogsStore && state.dialogsStore.fullDialogs;
+    const folders = state.folders && Array.isArray(state.folders.folders) ? state.folders.folders : [];
+    const f = folders.find((x) => x && Number(x.id) === 11);
+    const peers = f && Array.isArray(f.peers) ? f.peers.filter((p) => p && p.id != null) : [];
+    let unread = 0;
+    if (fd && fd.dialogs) {
+      const want = new Set(peers.map(folderUid));
+      for (const d of mapValues(fd.dialogs)) {
+        if (!d || !d.peer || !want.has(urlUid(d.peer))) continue;
+        if (((Number(d.unreadCount) || 0) > 0 || d.markedAsUnread) && !mutedOf(state, d.peer)) unread += 1;
+      }
+    }
+    return { ok: true, total: peers.length, unread };
+  }
+
   // Every chat Bale has loaded into its chat list (not only unread), newest first; used to choose favourites.
   function chatList() {
     const st = findStore();
@@ -581,6 +602,8 @@
     try {
       if (msg.cmd === 'unread') answer(unreadList());
       else if (msg.cmd === 'work') answer(workList());
+      else if (msg.cmd === 'archive') answer(archiveInfo());
+      else if (msg.cmd === 'folder') { const st = findStore(); const fd = st && st.getState().dialogsStore && st.getState().dialogsStore.fullDialogs; const c = fd && fd.currentCategory; answer(c ? { ok: true, type: c.type, id: c.id } : { ok: false, reason: st ? 'no-category' : 'no-store' }); }
       else if (msg.cmd === 'chats') answer(chatList());
       else if (msg.cmd === 'name') answer(nameByUid(msg.uid));
       else if (msg.cmd === 'selected') answer(selected());

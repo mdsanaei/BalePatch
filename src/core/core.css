@@ -88,6 +88,46 @@
 [data-bp-rail][data-bp-on] svg { --bi-color: var(--color-primary-p-50, #00b894); color: var(--color-primary-p-50, #00b894); }
 [data-bp-rail][data-bp-on] * { color: var(--color-primary-p-50, #00b894) !important; }
 
+/* Bale's own rail items compacted when the window is short (menu.js placeFoot, 0.5.1). Bale's item (Navigation.tsx,
+   NavItem) is a flex column with padding-block 11px and row-gap 6px: [active bar, IconWrapper 2.4rem, Title]; the
+   items list (ItemsWrapper) starts 20px down. Level 1 halves the room around them and shrinks the name; level 2 also
+   hides the name (menu.js puts it in the item's title). */
+[data-sentry-component="NavigationFC"][data-bp-tight] > div { margin-top: 6px !important; }
+[data-sentry-component="NavigationFC"][data-bp-tight] > div > div[style*="order"]:not([data-bp-rail]):not([data-bp-rail-sep]) {
+  padding-top: 4px !important; padding-bottom: 4px !important; row-gap: 1px !important; gap: 1px !important; min-height: 0 !important;
+}
+[data-sentry-component="NavigationFC"][data-bp-tight] > div > div[style*="order"]:not([data-bp-rail]):not([data-bp-rail-sep]) > :last-child {
+  font-size: 10.5px !important; line-height: 13px !important; margin-top: 0 !important; margin-bottom: 0 !important; white-space: nowrap;
+}
+[data-sentry-component="NavigationFC"][data-bp-tight] > div > div[style*="order"]:not([data-bp-rail]):not([data-bp-rail-sep]) > :first-child:not(:last-child) { height: 30px !important; }
+[data-sentry-component="NavigationFC"][data-bp-tight="2"] > div > div[style*="order"]:not([data-bp-rail]):not([data-bp-rail-sep]) {
+  padding-top: 5px !important; padding-bottom: 5px !important;
+}
+[data-sentry-component="NavigationFC"][data-bp-tight="2"] > div > div[style*="order"]:not([data-bp-rail]):not([data-bp-rail-sep]) > :last-child:not(:first-child) { display: none !important; }
+/* A rail button with something waiting behind it (spec.badge: archived chats with unread messages). */
+[data-bp-rail][data-bp-dot] [data-bp-rail-icon], [data-bp-rail][data-bp-dot] svg { position: relative; }
+[data-bp-rail][data-bp-dot]::after {
+  content: ""; position: absolute; top: 5px; inset-inline-start: calc(50% + 7px); width: 7px; height: 7px; border-radius: 50%;
+  background: var(--color-primary-p-50, #00b894); box-shadow: 0 0 0 2px var(--color-neutrals-n-10, #fff); pointer-events: none;
+}
+/* The four states of the list view (unread-filter.js), opened by a right-click on its rail button. */
+.bp-lv-pick {
+  position: fixed; z-index: 2147483645; min-width: 230px; padding: 6px; border-radius: 12px; background: var(--bp-bg);
+  border: 1px solid var(--bp-line); box-shadow: 0 8px 26px rgba(0, 0, 0, .18); display: flex; flex-direction: column; gap: 2px;
+}
+.bp-lv-row {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 9px; border: 0; border-radius: 9px; background: none;
+  color: var(--bp-text); font: inherit; text-align: start; cursor: pointer;
+}
+.bp-lv-row:hover, .bp-lv-row:focus-visible { background: var(--bp-soft); outline: none; }
+.bp-lv-row.bp-on { background: color-mix(in srgb, var(--color-primary-p-50, #00b894) 14%, transparent); }
+.bp-lv-row.bp-on b { color: var(--bp-primary); }
+.bp-lv-ic { display: inline-flex; color: var(--color-neutrals-n-300, #7a869a); --bi-color: var(--color-neutrals-n-300, #7a869a); }
+.bp-lv-row.bp-on .bp-lv-ic { color: var(--bp-primary); --bi-color: var(--bp-primary); }
+.bp-lv-text { display: flex; flex-direction: column; line-height: 1.5; }
+.bp-lv-text b { font-size: 13px; font-weight: 600; }
+.bp-lv-text small { font-size: 11.5px; color: var(--bp-sub); }
+
 /* Tooltip beside a rail button: name, what it does, shortcut. */
 .bp-rail-tip {
   position: fixed; z-index: 2147483646; display: none; max-width: 250px; padding: 8px 11px; border-radius: 10px;
@@ -97,7 +137,7 @@
   inset: auto; margin: 0; overflow: visible; width: max-content; height: auto;
 }
 .bp-rail-tip-name { font-weight: 700; color: var(--bp-primary); font-size: 13px; }
-.bp-rail-tip-text { color: var(--bp-text); }
+.bp-rail-tip-text { color: var(--bp-text); white-space: pre-line; }
 .bp-rail-tip-keys { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px; }
 .bp-rail-tip-keys kbd {
   font-family: inherit; font-size: 11.5px; background: var(--bp-soft); border: 1px solid var(--bp-line); border-radius: 5px;

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "BalePatch",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "افزونهٔ غیررسمی و متن‌باز برای بلهٔ وب: میان‌برها، فهرست‌های بهتر، یادداشت و کار روی پیام، بازگردانی، متن صوتی روی همین رایانه.",
   "minimum_chrome_version": "111",
   "permissions": [
@@ -57,6 +57,8 @@
         "src/features/unread-here/unread-here.js",
         "src/features/unread-filter/unread-filter.js",
         "src/features/work-mode/work-mode.js",
+        "src/features/list-tidy/list-tidy.js",
+        "src/features/top-bar/top-bar.js",
         "src/features/snippets/snippets.js",
         "src/features/favorites/favorites.js",
         "src/features/notes/notes.js",
@@ -64,6 +66,7 @@
         "src/features/chat-start/chat-start.js",
         "src/features/forward/forward-focus.js",
         "src/features/forward/forward-keys.js",
+        "src/features/forward/forward-anon.js",
         "src/features/saved/saved.js",
         "src/features/chat-colors/chat-colors.js",
         "src/features/copy-text/format.js",
@@ -89,7 +92,6 @@
         "src/features/voice-text/voice-text.js",
         "src/features/search-order/search-order.js",
         "src/features/undo/undo.js",
-        "src/features/undo/toast-lift.js",
         "src/features/attach/attach.js",
         "src/features/emoji-keys/emoji-keys.js",
         "src/features/date-jump/month.js",
@@ -124,7 +126,10 @@
         "src/features/emoji-keys/emoji-keys.css",
         "src/features/date-jump/date-jump.css",
         "src/features/voice-text/voice-text.css",
-        "src/features/update/update-notice.css"
+        "src/features/update/update-notice.css",
+        "src/features/list-tidy/list-tidy.css",
+        "src/features/top-bar/top-bar.css",
+        "src/features/forward/forward.css"
       ],
       "run_at": "document_idle"
     },
@@ -146,7 +151,8 @@
         "src/features/search-order/search-order-main.js",
         "src/features/undo/undo-main.js",
         "src/features/list-guard/list-guard-main.js",
-        "src/features/emoji-keys/emoji-main.js"
+        "src/features/emoji-keys/emoji-main.js",
+        "src/features/forward/forward-anon-main.js"
       ],
       "world": "MAIN",
       "run_at": "document_idle"

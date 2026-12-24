@@ -1,0 +1,41 @@
+/* A shorter top for the chat list (top-bar.js, 0.5.1). */
+
+/* Stories hidden: SidebarDialogs slides the list down by the story row's 96px while Bale thinks the row is open
+   (#perf-loaf-sidebar, translateY); list-filter-main.js closes it again at once, and this keeps the list from moving
+   meanwhile. */
+html[data-bp-nostories] #perf-loaf-sidebar { transform: none !important; }
+
+/* Folder tabs folded into the button at the end of the search box. */
+[data-bp-fold-hidden] { display: none !important; }
+[data-bp-fm-host] { display: flex !important; align-items: center; gap: 6px; }
+[data-bp-fm-host] > :not(.bp-fm-btn) { flex: 1 1 auto; min-width: 0; }
+.bp-fm-btn {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; max-width: 46%; height: 34px; padding: 0 8px 0 9px;
+  border: 1px solid var(--bp-line); border-radius: 10px; background: var(--bp-bg); color: var(--bp-text); font: inherit;
+  font-size: 13px; line-height: 1; cursor: pointer; position: relative; white-space: nowrap;
+}
+.bp-fm-btn:hover, .bp-fm-btn[aria-expanded="true"] { background: var(--bp-soft); }
+.bp-fm-ic { display: inline-flex; color: var(--bp-sub); }
+.bp-fm-name { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.bp-fm-caret { color: var(--bp-sub); font-size: 10px; }
+.bp-fm-count {
+  min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: var(--bp-primary);
+  color: #fff; font-size: 11px; line-height: 18px; text-align: center;
+}
+.bp-fm-btn[data-bp-dot]::after {
+  content: ""; position: absolute; top: 3px; inset-inline-end: 3px; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--bp-primary); box-shadow: 0 0 0 2px var(--bp-bg);
+}
+.bp-fm-pop {
+  position: fixed; z-index: 2147483600; display: flex; flex-direction: column; padding: 5px; overflow-y: auto;
+  box-sizing: border-box; border-radius: 12px; background: var(--bp-bg); border: 1px solid var(--bp-line);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .16);
+}
+.bp-fm-row {
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 0; border-radius: 8px; background: none;
+  color: var(--bp-text); font: inherit; font-size: 13.5px; text-align: start; cursor: pointer;
+}
+.bp-fm-row:hover, .bp-fm-row:focus-visible { background: var(--bp-soft); outline: none; }
+.bp-fm-row.bp-on { color: var(--bp-primary); font-weight: 600; }
+.bp-fm-check { width: 14px; flex: 0 0 auto; }
+.bp-fm-rname { flex: 1 1 auto; }

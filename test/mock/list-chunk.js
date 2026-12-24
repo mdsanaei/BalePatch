@@ -12,8 +12,26 @@
     const H = n.memo(function ScrollableDialogsFC(props) {
       const ref = n.useRef(null);
       n.useLayoutEffect(() => { window.__mockListRenders = (window.__mockListRenders || 0) + 1; window.__mockDrawRows(ref.current, props.dialogs); });
-      return r.jsx('div', { ref, className: 'MockScrollableDialogs', 'data-sentry-component': 'ScrollableDialogsFC', 'data-sentry-source-file': 'ScrollableDialogs.tsx' });
+      // Like Virtuoso's Header: Bale passes headerComponent (DialogsHeader) and reads context.header in it.
+      const Header = props.headerComponent;
+      return r.jsxs('div', { className: 'MockDialogsWrap', children: [
+        Header ? r.jsx(Header, { context: { header: props.headerContext } }, 'h') : null,
+        r.jsx('div', { ref, className: 'MockScrollableDialogs', 'data-sentry-component': 'ScrollableDialogsFC', 'data-sentry-source-file': 'ScrollableDialogs.tsx' }, 'l'),
+      ] });
     });
+    // DialogsHeader.tsx (MainRoutes `rj`, build of 2026-12-09): with an archive row to show, the row and, when an ad has
+    // loaded, DialogHeaderAd under it; without one, DialogHeaderAd alone (or Bale's growth banner).
+    const ad = () => r.jsx('div', { className: 'item MockHeaderAd', 'data-sentry-component': 'DialogAd', children: 'تبلیغ بالای فهرست (نمونه)' }, 'ad');
+    function DialogsHeaderFC(p) {
+      const h = (p.context && p.context.header) || {};
+      if (!h.shouldShowArchiveDialog) return ad();
+      const go = () => { history.pushState({ usr: null, key: 'arch', idx: (history.state && history.state.idx || 0) + 1 }, '', '/archive' + location.search); window.dispatchEvent(new PopStateEvent('popstate')); };
+      return r.jsxs('div', { 'data-sentry-component': 'DialogsHeaderFC', children: [
+        r.jsx('div', { className: 'item MockArchiveRow', 'data-sentry-element': 'ArchiveDialog', onClick: go, children: 'بایگانی' }, 'a'),
+        h.hasAdLoaded ? ad() : null,
+      ] });
+    }
+    window.__mockDialogsHeader = DialogsHeaderFC;
   },
   // Bale's message action creators (chunk 3689 module 71563): RTK creators (with .type and .match) in one plain object
   // exported as the value `on` (`s.d(a,{…},{on:p})`), read at call time by every caller. list-filter-main.js wraps them
@@ -96,6 +114,56 @@
     var r=a('react/jsx-runtime'),i=a('mock-snackbar'),n=a('mock-toastify');
     a.d(t, {}, { P: (e, t) => { let a = "number" == typeof (null == t ? void 0 : t.autoCloseTimer) ? t.autoCloseTimer : 2e3; return (null == t ? void 0 : t.icon) || (null == t ? void 0 : t.showTimerProgress) || (null == t ? void 0 : t.clickableIcon) ? n.oR.info((0, r.jsx)(i.W, { message: e, icon: null == t ? void 0 : t.icon, duration: t.showTimerProgress ? a : void 0, clickableIcon: null == t ? void 0 : t.clickableIcon, clickableIconColor: null == t ? void 0 : t.clickableIconColor, clickableText: null == t ? void 0 : t.clickableText, onClick: t.onClick }), { autoClose: t.autoCloseTimer, pauseOnHover: null == t ? void 0 : t.pauseOnHover, containerId: null == t ? void 0 : t.containerId }) : n.oR.info(e, { autoClose: null == t ? void 0 : t.autoCloseTimer, containerId: null == t ? void 0 : t.containerId }) } });
   },
+  // Bale's story module (lazy "story", chunk story module 73941, build of 2026-12-09): StoryActions, the selectors and
+  // StoryAnimatedRow (small avatars when collapsed, the row of stories when open). Loading it injects state.story.
+  'mock-story': function (e, t, a) {
+    a.r(t);
+    const r = a('react/jsx-runtime');
+    const SA = { setStoryRowVisible: (v) => ({ type: 'StorySlice/setStoryRowVisible', payload: v, meta: { '@@priority': 2 } }) };
+    const sel = (s) => s.story.isStoryRowVisible, unseen = (s) => !!s.story.unseen, owners = (s) => s.story.owners;
+    function Row(p) {
+      if (p.collapsed) return r.jsx('span', { className: 'MockStoryAvatars', 'data-sentry-component': 'NewStoriesAvatar', onClick: () => p.setCollapsed(false), children: [r.jsx('i', {}, 1), r.jsx('i', {}, 2), r.jsx('i', {}, 3)] });
+      return r.jsx('div', { className: 'MockStoryRow', 'data-sentry-component': 'StoryAnimatedRow', onClick: () => p.setCollapsed(true), children: [1, 2, 3, 4, 5].map((k) => r.jsx('i', {}, k)) });
+    }
+    a.d(t, { StoryActions: () => SA, StoryAnimatedRow: () => Row, selectIsStoryRowVisible: () => sel, selectHasUnseenVisibleStories: () => unseen, selectVisibleStoryOwnerIds: () => owners });
+    window.__mockStoryLoaded = true;
+    if (window.__mockStateChanged) window.__mockStateChanged();
+  },
+  // AppBarLogo.tsx (chunk 4861 module 71488): the logo and, while withStories, the story module's StoryAnimatedRow.
+  'mock-applogo': function (e, t, a) {
+    a.r(t);
+    const r = a('react/jsx-runtime'), S = a('mock-story');
+    const R = (p) => r.jsxs('div', { 'data-sentry-component': 'AppBarAnimatedLogo', 'data-sentry-source-file': 'AppBarLogo.tsx', children: [
+      r.jsx('span', { className: 'MockLogo', children: 'بله' }, 'l'),
+      p.withStories ? r.jsx(S.StoryAnimatedRow, { collapsed: p.collapsed, setCollapsed: p.setCollapsed, ref: p.storyRowRef }, 's') : null,
+    ] });
+    a.d(t, { a: () => R });
+  },
+  // ListItem (index bundle module 78620) and a memoised avatar, shared by the search rows below.
+  'mock-listitem': function (e, t, a) {
+    a.r(t);
+    a.d(t, { L: () => ListItem });
+    const r = a('react/jsx-runtime'), n = a('react');
+    const Avatar = n.memo(function AvatarFC(p) {
+      return r.jsx('div', { className: 'MockAvatar', style: { width: 18, height: 18, borderRadius: '50%', background: '#9ad', display: 'inline-block', verticalAlign: 'middle', marginInlineEnd: 6 }, children: r.jsx('span', { 'data-uid': p.uid }) });
+    });
+    function ListItem(p) {
+      return r.jsx('div', { className: 'item' + (p.isFocused ? ' focused' : ''), style: { position: 'relative', backgroundColor: p.isFocused ? 'var(--color-neutrals-n-20, #e8e8e8)' : 'transparent' }, 'data-sentry-element': p.chat ? 'DialogList' : undefined, onClick: p.onClick, onContextMenu: p.onContextMenu, children: [r.jsx(Avatar, { uid: p.uid }, 'a'), r.jsx('span', { children: p.text }, 't'), p.end || null] });
+    }
+  },
+  // Dialog.tsx's DialogItem (chunk 9065 module 32912, sole export g): BottomBlock draws the counter from unreadCount
+  // (0 when markedAsUnread), grey when isNotificationEnabled is false.
+  'mock-dialog-item': function (e, t, a) {
+    a.r(t);
+    a.d(t, { g: () => DialogItem });
+    const r = a('react/jsx-runtime'), L = a('mock-listitem').L;
+    function DialogItem(p) {
+      window.__mockDialogItemRenders = (window.__mockDialogItemRenders || 0) + 1;
+      const count = p.markedAsUnread ? 0 : p.unreadCount || 0;
+      const end = count > 0 ? r.jsx('span', { className: 'count' + (p.isNotificationEnabled === false ? ' muted' : ''), 'data-mock-count': String(count), children: String(count) }, 'c') : null;
+      return r.jsx(L, { isFocused: p.isHovered, uid: p.uid, chat: p.chat, text: p.text, onClick: p.onClick, onContextMenu: p.onContextMenu, end, searchResult: p.searchResult, "data-sentry-component":"DialogItemFC","data-sentry-source-file":"Dialog.tsx" });
+    }
+  },
   'mock-app': function (e, t, a) {
     a.r(t);
     const q = new URLSearchParams(location.search);
@@ -105,9 +173,9 @@
     host.id = 'mock-react-list';
     const root = client.createRoot(host);
     function SidebarDialogsFC(p) {
-      return r.jsx(list.z, { dialogs: p.dialogs, folderId: p.folderId, activeFolderId: p.folderId, 'aria-label': 'dialog-item', 'data-sentry-element': 'ScrollableDialogs', 'data-sentry-source-file': 'Dialogs.tsx' });
+      return r.jsx(list.z, { dialogs: p.dialogs, folderId: p.folderId, activeFolderId: p.folderId, headerComponent: window.__mockDialogsHeader, headerContext: p.header, 'aria-label': 'dialog-item', 'data-sentry-element': 'ScrollableDialogs', 'data-sentry-source-file': 'Dialogs.tsx' });
     }
-    window.__mockReact = { host, render(dialogs, folderId) { dom.flushSync(() => root.render(r.jsx(SidebarDialogsFC, { dialogs, folderId }))); } };
+    window.__mockReact = { host, render(dialogs, folderId, header) { dom.flushSync(() => root.render(r.jsx(SidebarDialogsFC, { dialogs, folderId, header }))); } };
     // Bale's SearchResult.tsx drawn by real React: a Virtuoso-like list of [data-index] entries (titles, a divider and
     // rows), with Bale's three kinds of row (2026-11-21): one's own chats (type 2) are DialogShortItemFC, an outer
     // div[data-sentry-component="DialogShortItemFC"] around Dialog (isHovered) > ListItem (isFocused) > div; global
@@ -118,15 +186,14 @@
     const sHost = document.createElement('div');
     sHost.id = 'mock-react-search';
     const sRoot = client.createRoot(sHost);
-    const Avatar = n.memo(function AvatarFC(p) {
-      return r.jsx('div', { className: 'MockAvatar', style: { width: 18, height: 18, borderRadius: '50%', background: '#9ad', display: 'inline-block', verticalAlign: 'middle', marginInlineEnd: 6 }, children: r.jsx('span', { 'data-uid': p.uid }) });
-    });
-    function ListItem(p) {
-      return r.jsx('div', { className: 'item' + (p.isFocused ? ' focused' : ''), style: { position: 'relative', backgroundColor: p.isFocused ? 'var(--color-neutrals-n-20, #e8e8e8)' : 'transparent' }, 'data-sentry-element': p.chat ? 'DialogList' : undefined, onClick: p.onClick, onContextMenu: p.onContextMenu, children: [r.jsx(Avatar, { uid: p.uid }, 'a'), r.jsx('span', { children: p.text }, 't')] });
-    }
+    const ListItem = a('mock-listitem').L, dialogItem = a('mock-dialog-item');
     const label = (x) => (x.kind === 'chat' ? 'گفت‌وگو: ' : x.kind === 'global' ? 'سراسری: ' : 'پیام در ') + x.c.name;
+    // Bale's DialogShort (type 2) and message hits (type 4) both draw Dialog.tsx's DialogItem; DialogShort gives it
+    // searchResult and markedAsUnread but no unreadCount, a message hit queryForHighlighting.
+    const peerOf = (uid) => { const v = Number(uid); return v >= 4294967296 ? { type: 2, id: v - 4294967296 } : { type: 1, id: v }; };
     const DialogFC = n.memo(function DialogFC(p) {
-      return r.jsx(ListItem, { isFocused: p.isHovered, uid: p.x.c.uid, chat: p.x.kind !== 'msg', text: label(p.x), onClick: p.onOpen, onContextMenu: p.onMenu });
+      const msg = p.x.kind === 'msg';
+      return r.jsx(dialogItem.g, { searchResult: true, peer: peerOf(p.x.c.uid), queryForHighlighting: msg ? 'q' : undefined, isHovered: p.isHovered, uid: p.x.c.uid, chat: !msg, text: label(p.x), onClick: p.onOpen, onContextMenu: p.onMenu });
     });
     const DialogShortItem = n.memo(function DialogShortItemFC(p) {
       return r.jsx('div', { 'data-sentry-component': 'DialogShortItemFC', 'data-sentry-source-file': 'DialogShort.tsx', children: r.jsx(DialogFC, p) });
@@ -179,5 +246,20 @@
       clear() { dom.flushSync(() => sRoot.render(null)); }, // the search page closed: SearchResult unmounts, its index with it
     };
     if (window.__mockRenderPanel) window.__mockRenderPanel();
+    // AppBar.tsx's "dialogs" title: eK.a (AppBarLogo) with the story row's state from the store; the sidebar's scroll
+    // hook opens the row when the list is pulled down at its top (__mockStoryPull stands for that).
+    const logo = a('mock-applogo'), story = a('mock-story');
+    const aHost = document.getElementById('appbar');
+    if (aHost) {
+      const aRoot = client.createRoot(aHost);
+      const store = window.__mockStore;
+      const draw = () => {
+        const v = !!(store.getState().story && store.getState().story.isStoryRowVisible);
+        dom.flushSync(() => aRoot.render(r.jsx(logo.a, { collapsed: !v, setCollapsed: (c) => store.dispatch(story.StoryActions.setStoryRowVisible(!c)), withStories: true, storyRowRef: { current: null } })));
+      };
+      store.subscribe(() => setTimeout(draw, 0));
+      draw();
+      window.__mockStoryPull = () => store.dispatch(story.StoryActions.setStoryRowVisible(true));
+    }
   },
 }, (req) => { req('mock-app'); }]);
