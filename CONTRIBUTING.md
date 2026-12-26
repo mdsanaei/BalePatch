@@ -33,7 +33,9 @@ Thanks for helping. A few rules keep the extension safe for the people who use i
 
 ## Versions and releases
 
-The `version` in `manifest.json` is the only version number. Raise the middle number (0.6.0 → 0.7.0) for new features or changed behaviour, the last (0.6.0 → 0.6.1) for fixes and small additions. Builds handed out for testing between releases carry a fourth number (0.6.0.1, 0.6.0.2, …), raised with each build, so every report names exactly what ran. The coming release's section in `CHANGELOG.md` is headed `## <x.y.z> — هنوز منتشر نشده` until it is published. To publish: set the three-part version, put the date in that heading, commit and push, then `python tools/release.py`, which refuses a four-part version or an unreleased heading (`--build` alone builds the ZIP of a test version too).
+The `version` in `manifest.json` is the only version number. Raise the middle number (0.6.0 → 0.7.0) for new features or changed behaviour, the last (0.6.0 → 0.6.1) for fixes and small additions. Builds handed out for testing between releases carry a fourth number (0.6.0.1, 0.6.0.2, …), raised with each build, so every report names exactly what ran. The coming release's section in `CHANGELOG.md` is headed `## <x.y.z> — هنوز منتشر نشده` until it is published. To publish: set the three-part version, put the date in that heading, commit and push to `main`. The workflow in `.github/workflows/release.yml` then runs the tests and `python tools/release.py --auto`, which creates the release; a four-part version or an unreleased heading is never published (`--build` alone builds the ZIP of a test version too). The download page reads the newest release by itself.
+
+The maintainer's computers stay in step through `tools/sync.py` (`python tools/sync.py install`, once on each).
 
 ## Style
 

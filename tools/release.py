@@ -2,6 +2,8 @@
 
   python tools/release.py --check   guard only: the manifest version and CHANGELOG.md agree (used by the pre-commit hook)
   python tools/release.py --build   guard + build dist/<Name>.zip and verify it, publish nothing
+  python tools/release.py --auto    publish when the version is new and released-looking, else say why not and succeed
+                                    (.github/workflows/release.yml, on every push to main)
   python tools/release.py           all of the above, then create the GitHub release v<version> with the ZIP
 
 The manifest's "version" is the only version number; everything else (the tag, the ZIP, the page, the in-extension
@@ -78,7 +80,27 @@ def check():
                 if p in seen and seen[p] != i:
                     fail('manifest.json lists %s in two content_scripts entries; Chrome loads it only in the first' % p)
                 seen[p] = i
+    garbled()
     return v, entries
+
+
+def garbled():
+    """Persian text saved through the wrong encoding (UTF-8 read as Windows-1252), as manifest.json's description was in
+    0.6.0.13. Looks at every tracked text file."""
+    run = lambda *a: subprocess.run(['git', '-C', ROOT] + list(a), capture_output=True).stdout
+    bad = re.compile('(?:[\u00d8-\u00db][\u0080-\u00ff\u0152-\u0192\u02c6\u02dc\u2013-\u203a\u20ac\u2122]){3}')
+    names = run('grep', '--cached', '-I', '-l', '-z', '-e', '').decode('utf-8').split('\0')
+    for name in filter(None, names):
+        if not os.path.exists(os.path.join(ROOT, name)):
+            continue
+        with open(os.path.join(ROOT, name), 'rb') as f:
+            data = f.read()
+        try:
+            text = data.decode('utf-8')
+        except UnicodeDecodeError:
+            fail('%s is not UTF-8' % name)
+        if bad.search(text):
+            fail('%s holds Persian text garbled by a wrong encoding' % name)
 
 
 def git(*args):
@@ -170,12 +192,42 @@ def publish(v, notes, zip_path, head):
     print('published %s: https://github.com/%s/releases/tag/%s' % (tag, REPO, tag))
 
 
+def latest_release():
+    r = subprocess.run(['gh', 'release', 'view', '--repo', REPO, '--json', 'tagName', '--jq', '.tagName'],
+                       capture_output=True, text=True)
+    if r.returncode and 'not found' not in r.stderr:
+        fail('GitHub did not answer: ' + r.stderr.strip())
+    return r.stdout.strip().lstrip('v')
+
+
+def why_not(v, entries):
+    """Why --auto has nothing to publish for this commit, or ''."""
+    if len(v.split('.')) > 3:
+        return '%s is a test version' % v
+    if entries[0][0] == v and 'منتشر نشده' in entries[0][2]:
+        return 'the section for %s is headed unreleased' % v
+    latest = latest_release()
+    if latest and vtuple(latest) >= vtuple(v):
+        return 'release %s is already out' % latest
+    git('fetch', '-q', 'origin')
+    if git('rev-parse', 'HEAD') != git('rev-parse', 'origin/main'):
+        return 'a newer push is waiting'
+    return ''
+
+
 def main():
+    if hasattr(sys.stdout, 'reconfigure'):
+        sys.stdout.reconfigure(encoding='utf-8')
     mode = sys.argv[1] if len(sys.argv) > 1 else ''
     v, entries = check()
     if mode == '--check':
         print('release check ok: version %s' % v)
         return
+    if mode == '--auto':
+        reason = why_not(v, entries)
+        if reason:
+            print('nothing to publish: ' + reason)
+            return
     test_of = '.'.join(v.split('.')[:3]) if len(v.split('.')) > 3 else None  # a test build belongs to its release's section
     if mode == '--build' and test_of and entries[0][0] == test_of:
         build(v)

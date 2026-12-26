@@ -1,0 +1,23 @@
+# Every push to main: run the tests, then publish a GitHub release when manifest.json holds a new three-part version with
+# a dated CHANGELOG.md section (tools/release.py --auto). The download page shows the newest release by itself.
+name: release
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+concurrency: release
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Tests
+        run: node --test test/*.test.js
+      - name: Publish when the version is new
+        run: python3 tools/release.py --auto
+        env:
+          GH_TOKEN: ${{ github.token }}
