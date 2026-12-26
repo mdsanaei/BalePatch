@@ -143,9 +143,13 @@
     if (!live()) return null;
     let el = findByDate(date);
     if (!el) {
-      const any = document.querySelector(MSG);
-      if (any) ask(any, { cmd: 'goto', date });
-      el = await waitFor(() => findByDate(date), 6000);
+      // The message itself, looked up by Bale's client and shown with History/GotoMessage (chat-main.js 'goto' with
+      // exact); GoToDate alone may load another part of the history (see there). Old way when chat-main is missing.
+      const how = await gotoExact(date);
+      jumpStats['how_' + how] = (jumpStats['how_' + how] || 0) + 1;
+      jumpStats.lastHow = how;
+      if (how === 'old') { const any = document.querySelector(MSG); if (any) ask(any, { cmd: 'goto', date }); }
+      el = await waitFor(() => findByDate(date), 12000);
       if (!live()) return null;
     }
     if (!el) return null;
@@ -156,6 +160,23 @@
       if (r.bottom < 0 || r.top > innerHeight) centre(el);
     }, 900);
     return el;
+  }
+  // 'message' (found and asked for), 'date' (Bale's date jump instead), 'old' (no chat-main: the old way), or a reason.
+  function gotoExact(date) {
+    if (!BP.chatOps) return Promise.resolve('old');
+    return new Promise((resolve) => {
+      const req = 'j' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      let timer = 0;
+      const finish = (how) => { document.removeEventListener('balepatch:chatops-goto', on); clearTimeout(timer); resolve(how); };
+      const on = (e) => {
+        let d; try { d = JSON.parse(e.detail || '{}'); } catch (_) { return; }
+        if (d.req === req) finish(d.ok ? d.how : 'fail-' + (d.reason || '?'));
+      };
+      document.addEventListener('balepatch:chatops-goto', on);
+      const r = BP.chatOps('goto', { date, exact: true, req });
+      if (!r.ok) { finish(r.reason === 'no-answer' ? 'old' : 'fail-' + r.reason); return; }
+      timer = setTimeout(() => finish('timeout'), 10000);
+    });
   }
   async function resume(key) {
     const mark = marks[key];
@@ -175,7 +196,7 @@
   // Robust for a page that has only just loaded (a notification clicked while Bale was closed or asleep): waits for Bale
   // to draw its chat list, then opens the chat and checks that it is really drawn, up to three tries. When the address
   // already names the chat but Bale shows the list (it ignored the address while starting), it goes to /chat and back.
-  const jumpStats = { jumps: 0, tries: 0, opened: 0, failed: 0 };
+  const jumpStats = { jumps: 0, tries: 0, opened: 0, failed: 0, lastHow: '—' };
   const chatShown = () => !!Array.from(document.querySelectorAll('[aria-label="ChatAppBar"]')).find((n) => n.getClientRects().length > 0);
   BP.jumpToMessage = async function (key, date) {
     jumpStats.jumps += 1;

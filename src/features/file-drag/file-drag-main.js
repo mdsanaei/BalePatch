@@ -90,6 +90,9 @@
     if (isDoc(p.documentMessage)) return { doc: p.documentMessage, rid: p.mediaId ?? p.rid };
     const mc = p.messageContainer;
     if (mc && mc.message && isDoc(mc.message.documentMessage)) return { doc: mc.message.documentMessage, rid: mc.rid, peer: p.peer, date: mc.date };
+    // A forwarded message: content in quotedMessage.quotedMessageContent (Bale's module 37574 `I4`).
+    const fq = mc && mc.message && mc.message.emptyMessage && mc.quotedMessage && mc.quotedMessage.quotedMessageContent;
+    if (fq && isDoc(fq.documentMessage)) return { doc: fq.documentMessage, rid: mc.rid, peer: p.peer, date: mc.date };
     if (p.message && isDoc(p.message.documentMessage)) return { doc: p.message.documentMessage, rid: p.rid, peer: p.peer, date: p.timestamp ?? p.date };
     const cm = p.currentMedia;
     if (cm && cm.content && isDoc(cm.content.documentMessage)) return { doc: cm.content.documentMessage, rid: cm.rid, peer: cm.peer, date: cm.date };

@@ -6,6 +6,9 @@
 
 The manifest's "version" is the only version number; everything else (the tag, the ZIP, the page, the in-extension
 notice) reads it. CHANGELOG.md holds the release notes, one "## <version> — <date>" section per release, newest first.
+Versions: x.Y.0 for new features or changed behaviour, x.y.Z for fixes and small additions, and a fourth number
+(0.6.0.3) for test builds between releases; the section of the coming release is headed "## <x.y.z> — هنوز منتشر نشده"
+until it is published, and publishing refuses a four-part version or that heading.
 The ZIP always has the same name, so https://github.com/<repo>/releases/latest/download/<Name>.zip is always the newest.
 """
 import json, os, re, subprocess, sys, zipfile
@@ -53,8 +56,8 @@ def changelog():
     entries = []
     for i, m in enumerate(heads):
         end = heads[i + 1].start() if i + 1 < len(heads) else len(text)
-        entries.append((m.group(1), text[m.end():end].strip()))
-    versions = [vtuple(v) for v, _ in entries]
+        entries.append((m.group(1), text[m.end():end].strip(), m.group(0)))
+    versions = [vtuple(e[0]) for e in entries]
     if versions != sorted(versions, reverse=True) or len(set(versions)) != len(versions):
         fail('CHANGELOG.md sections must be newest first, each version once')
     return entries
@@ -66,6 +69,15 @@ def check():
     newest = entries[0][0]
     if vtuple(newest) > vtuple(v):
         fail('CHANGELOG.md already describes %s but manifest.json still says %s: bump the manifest' % (newest, v))
+    # Chrome injects a file named in two content_scripts entries only once, in the first one, so a file listed for both
+    # the isolated and the MAIN world silently misses the second (0.6.0.3: names.js, «ادغام صوت‌ها» failed).
+    with open(os.path.join(ROOT, SRC, 'manifest.json'), encoding='utf-8') as f:
+        seen = {}
+        for i, cs in enumerate(json.load(f).get('content_scripts', [])):
+            for p in cs.get('js', []) + cs.get('css', []):
+                if p in seen and seen[p] != i:
+                    fail('manifest.json lists %s in two content_scripts entries; Chrome loads it only in the first' % p)
+                seen[p] = i
     return v, entries
 
 
@@ -133,8 +145,12 @@ def build(v):
     return out
 
 
-def publish(v, notes, zip_path):
+def publish(v, notes, zip_path, head):
     tag = 'v' + v
+    if len(v.split('.')) > 3:
+        fail('%s is a test version (fourth number); set manifest.json to the three-part release version first' % v)
+    if 'منتشر نشده' in head:
+        fail('the CHANGELOG.md section for %s still says it is unreleased: put the release date in its heading' % v)
     if git('status', '--porcelain'):
         fail('the working tree has uncommitted changes: commit them first')
     git('fetch', '-q', 'origin')
@@ -160,12 +176,16 @@ def main():
     if mode == '--check':
         print('release check ok: version %s' % v)
         return
+    test_of = '.'.join(v.split('.')[:3]) if len(v.split('.')) > 3 else None  # a test build belongs to its release's section
+    if mode == '--build' and test_of and entries[0][0] == test_of:
+        build(v)
+        return
     if entries[0][0] != v:
         fail('CHANGELOG.md has no section for %s (newest is %s): write the release notes first' % (v, entries[0][0]))
     zip_path = build(v)
     if mode == '--build':
         return
-    publish(v, entries[0][1], zip_path)
+    publish(v, entries[0][1], zip_path, entries[0][2])
 
 
 if __name__ == '__main__':

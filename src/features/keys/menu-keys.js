@@ -46,13 +46,16 @@
     return null;
   }
   // The menu's items: Menu.tsx's li[MenuItem], else the siblings that hold a title and an icon (MessageMenu.tsx).
+  // Our icon row (menu.js, layout 'row') stands among Bale's items as one element; its buttons are the items.
+  const openRow = (list) => list.flatMap((x) => (x.hasAttribute && x.hasAttribute('data-bp-row') ? Array.from(x.querySelectorAll('[data-bp-item]')).filter(visible) : [x]));
   function itemsOf(menu) {
     const lis = Array.from(menu.querySelectorAll('li[data-sentry-component="MenuItem"]')).filter(visible);
-    if (lis.length) return lis;
+    if (lis.length) return lis.concat(Array.from(menu.querySelectorAll('[data-bp-row] [data-bp-item]')).filter(visible));
     for (const t of menu.querySelectorAll(TITLE)) {
+      if (t.closest('[data-bp-row]')) continue;
       for (let el = t; el && el.parentElement && el !== menu; el = el.parentElement) {
         const sib = Array.from(el.parentElement.children).filter((c) => c.querySelector(TITLE) && c.querySelector('svg, img'));
-        if (sib.length >= 2 && sib.includes(el)) return sib.filter(visible);
+        if (sib.length >= 2 && sib.includes(el)) return openRow(sib.filter(visible));
       }
     }
     return [];

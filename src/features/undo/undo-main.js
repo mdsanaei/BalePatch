@@ -1,4 +1,4 @@
-// BalePatch — «بازگردانی» (MAIN world): 10 s (by default) to take back forwarding, deleting and editing messages, leaving
+// BalePatch — «بازگردانی» (MAIN world): 5 s to take back forwarding, deleting and editing messages, leaving
 // or deleting a chat, clearing a chat's history, blocking someone and removing a member from a group.
 // Owner, 2026-12-01: forward and delete first, then the other five, 10 s and an ×. Owner, 2026-12-03: «این مناسب نیست
 // که کار انجام نشه و من باید 10 ثانیه صبر کنم تا کار انجام بشه. ایده این بود که کار انجام بشه ولی 10 ثانیه فرصت برای
@@ -19,17 +19,21 @@
 //   delete → the messages are hidden at once (a style rule on their data-date); clear → the chat's messages are hidden
 //   while it is open (html[data-bp-undo-clear]); leave/delete chat → the chat leaves the list at once
 //   (list-filter-main.js's hidden peers) and, when it is the open chat, the chat is closed as Bale's Esc does.
-// The notice is Bale's own toast: the helper Bale uses for its timed chat delete and archive (chunk 5334 module 66699
-// `P(text, {autoCloseTimer, showTimerProgress, clickableText, onClick, pauseOnHover})`, react-toastify `oR.info`, the
-// countdown ring is Bale's SnackBar), found by its source; «بازگردانی» is its clickable text. Without it, undo.js draws a
-// one-line fallback.
+// Since 2026-12-09 it behaves like Telegram's UndoView (owner, 2026-12-09: «با همه تنظیمات تلگرام موافقم، حتی در شکل»,
+// except which actions have an undo, a click on the bar's body and Alt+Z, which stay ours): 5 s for every action, one
+// at a time (a new action makes the one before it final at once), made final at once when the chat is left (as
+// ChatActivity.hideUndoViews; a leave/delete-chat item survives the close it caused itself), and the bar is ours
+// (undo.js), not Bale's toast: Bale's react-toastify pauses its close timer while the window has no focus
+// (pauseOnFocusLoss, default true, not turned off by Bale) while its ring keeps counting, so it sat at 0 (owner,
+// 2026-12-08). Bale's own «… بازارسال شد» toast is kept away (one message per forward). Plain notes after an undo are
+// Telegram's 3 s info bar.
 // How Bale's actions are made (build of 2026-12-01): RTK creators wrapped at document_start
 // by list-filter-main.js, which call window[Symbol.for('balepatch.hold')] here. Forwards are always taken, a delete of
 // messages only while Bale's delete window is drawn (a failed message's retry deletes its copy without it), the other
 // five only while the owner is acting (a trusted click or key now or in the last 1.2 s).
-// Isolated world: 'balepatch:undo' {cmd:'undo'|'commit'|'status'|'set', id?, on?, seconds?} on document; state goes out
-// as 'balepatch:undo-state' (JSON: {items:[{id,kind,mode,count,to,chat,…,at,ms,toast}], st, cfg}); 'balepatch:undo-note'
-// {text} asks undo.js for a plain toast when Bale's is missing, 'balepatch:undo-close' asks it to close the open chat.
+// Isolated world: 'balepatch:undo' {cmd:'undo'|'commit'|'flush'|'status'|'set', id?, on?, keepLeave?} on document; state
+// goes out as 'balepatch:undo-state' (JSON: {items:[{id,kind,mode,count,to,chat,…,at,ms,title}], st, cfg});
+// 'balepatch:undo-note' {text, kind} asks undo.js for a 3 s info bar, 'balepatch:undo-close' asks it to close the open chat.
 (function () {
   'use strict';
   const KEY = Symbol.for('balepatch.undo');
@@ -38,14 +42,14 @@
     hooked: false, early: 0, tries: 0, req: false, module: '', held: 0, heldForward: 0, heldDelete: 0, heldEdit: 0,
     heldLeave: 0, heldClear: 0, heldBlock: 0, heldKick: 0, undone: 0, committed: 0, commitNow: 0, viaSdk: 0, passed: 0,
     retryPassed: 0, noUserPassed: 0, unloadCommits: 0, errors: 0, lastError: '',
-    toastFound: false, toastShown: 0, toastFallback: 0, sendHook: false, captured: 0, reversed: 0, reverseFailed: 0,
+    sendHook: false, captured: 0, reversed: 0, reverseFailed: 0,
     lastReverse: '', rowsHidden: 0, chatsClosed: 0, expired: 0,
-    baleToasts: 0, merged: 0, mergedLate: 0, quieted: 0, ownAfterWait: 0,
+    baleToasts: 0, quieted: 0, replaced: 0, flushed: 0, flushKept: 0, notes: 0,
   };
   window[KEY] = { st };
   const fail = (e) => { st.errors += 1; st.lastError = String((e && e.message) || e).slice(0, 100); };
-  const cfg = { on: true, ms: 10000 };
-  const items = new Map(); // id → {id, kind, mode ('after'|'held'), action, peer, info, timer, toastId, sent}
+  const cfg = { on: true, ms: 5000 }; // Telegram's UndoView: timeLeft = 5000
+  const items = new Map(); // id → {id, kind, mode ('after'|'held'), action, peer, info, timer, sent}
   let seq = 0;
   const AFTER = new Set(['forward', 'edit', 'block', 'kick']); // done now, reversed on undo
 
@@ -62,7 +66,7 @@
   const nameOf = (peer) => { try { const s = store(); return (s && D().nameOf && D().nameOf(s.getState(), peer)) || ''; } catch (_) { return ''; } };
   const mapGet = (m, k) => (m && typeof m.get === 'function' ? m.get(k) ?? m.get(Number(k)) ?? m.get(String(k)) : m ? m[k] : undefined);
 
-  // ---- rspack's require, Bale's action creators (idle fallback) and Bale's toast ----
+  // ---- rspack's require and Bale's action creators (idle fallback) ----
   let req = null;
   function getReq() {
     if (req) return req;
@@ -115,76 +119,32 @@
   }
   (function retry(n) { if (hook() || n > 240) return; setTimeout(() => retry(n + 1), n < 20 ? 500 : 2000); })(0);
 
-  // Bale's toast helper: a short module that calls react-toastify's info with Bale's SnackBar and knows
-  // showTimerProgress; the toastify object (for dismiss) is the module it calls `.info` on.
-  let toastApi = null;
-  let toastTried = 0;
-  function findToast() {
-    if (toastApi) return toastApi;
-    if (toastTried > 30) return null;
-    const r = getReq();
-    if (!r || !r.m) return null;
-    toastTried += 1;
-    for (const id of Object.keys(r.m)) {
-      const src = srcOf(r, id);
-      if (src.length > 4000 || src.indexOf('showTimerProgress') < 0 || src.indexOf('autoCloseTimer') < 0 || src.indexOf('clickableText') < 0) continue;
-      const m = /([A-Za-z_$][\w$]*)\.([A-Za-z_$][\w$]*)\.info\(/.exec(src);
-      if (!m) continue;
-      const dep = new RegExp('[,{\\s]' + m[1].replace(/\$/g, '\\$') + '=[A-Za-z_$][\\w$]*\\(([^)]+)\\)').exec(src);
-      let ex, lib;
-      try { ex = r(id); lib = dep ? r(dep[1].replace(/^["']|["']$/g, '')) : null; } catch (_) { continue; }
-      const show = ex && Object.values(ex).find((v) => typeof v === 'function');
-      const tlib = lib && lib[m[2]];
-      if (!show) continue;
-      toastApi = { show, dismiss: (tid) => { try { if (tlib && typeof tlib.dismiss === 'function') tlib.dismiss(tid); } catch (e) { fail(e); } } };
-      st.toastFound = true;
-      return toastApi;
-    }
-    return null;
-  }
-  // A Bale toast; returns its id, or null when Bale's helper is missing.
-  let selfToast = false;
-  function baleToast(text, opts) {
-    const api = findToast();
-    if (!api) return null;
-    selfToast = true;
-    try { const id = api.show(text, opts || { autoCloseTimer: 2500 }); return id == null ? null : id; } catch (e) { fail(e); return null; } finally { selfToast = false; }
-  }
   // Bale's own toasts (list-filter-main.js wraps the helper at document_start; 'balepatch.toastWrapped' says it did).
   // Of the actions undo covers only a forward makes Bale toast («پیام به … بازارسال شد.», MainRoutes forwardMessageEpic,
-  // once every send is done: `P(text, {icon})`); delete, edit, block, kick, clear and leave show nothing. That toast gets
-  // the countdown and «بازگردانی» and ours is not shown (owner, 2026-12-03: two messages for one forward). A forward
-  // already taken back keeps Bale's toast away; one whose time is nearly up gets Bale's toast as it is.
-  const FORWARD_TEXT = /بازارسال|forward/i;
-  const recentlyUndone = []; // {at} of forwards taken back before Bale's toast came
-  function onBaleToast(text, opts) {
-    if (selfToast) return null;
+  // once every send is done). Our bar already says it, with «بازگردانی», so each forward keeps one such toast away
+  // (owner, 2026-12-03: two messages for one forward). Failures have other texts and pass.
+  const FORWARD_TEXT = /بازارسال شد|forwarded/i;
+  const skipForward = []; // {at} per forward whose Bale toast has not come yet
+  // Undoing a block dispatches Bale's own Users/Unblock, whose epic toasts `unblockedUserToast` («… از مسدودی خارج
+  // شد»); our 3 s note already says it (owner, 2026-12-21: one look for every bar), so that one toast is kept away.
+  const UNBLOCK_TEXT = /مسدودی خارج|unblock/i;
+  let skipUnblockUntil = 0;
+  function onBaleToast(text) {
     st.baleToasts += 1;
     const t = typeof text === 'string' ? text : '';
+    if (UNBLOCK_TEXT.test(t) && Date.now() < skipUnblockUntil) { skipUnblockUntil = 0; st.quieted += 1; return { skip: true, value: null }; }
     if (!FORWARD_TEXT.test(t)) return null;
     const now = Date.now();
-    const h = [...items.values()].reverse().find((x) => x.kind === 'forward' && !x.merged && now - x.info.at < 60000);
-    if (!h) {
-      const i = recentlyUndone.findIndex((x) => now - x.at < 60000);
-      if (i >= 0) { recentlyUndone.splice(i, 1); st.quieted += 1; return { skip: true, value: null }; }
-      return null;
-    }
-    const left = h.info.at + h.info.ms - now;
-    if (left < 1500) return null;
-    h.merged = true;
-    if (h.toastId != null) { dropToast(h); st.mergedLate += 1; }
-    st.merged += 1;
-    h.info.toast = 'bale';
-    return {
-      args: [text, Object.assign({}, opts || {}, { autoCloseTimer: left, showTimerProgress: true, pauseOnHover: false, clickableText: 'بازگردانی', onClick: () => { undo(h.id); } })],
-      after: (tid) => { if (tid != null) h.toastId = tid; send(); },
-    };
+    while (skipForward.length && now - skipForward[0].at > 60000) skipForward.shift();
+    if (!skipForward.length) return null;
+    skipForward.shift();
+    st.quieted += 1;
+    return { skip: true, value: null };
   }
   window[Symbol.for('balepatch.toastHook')] = (t, o) => { try { return onBaleToast(t, o); } catch (e) { fail(e); return null; } };
-  const BALE_WAIT = 4000; // how long a forward waits for Bale's toast before showing ours
-  function note(text) {
-    if (baleToast(text, { autoCloseTimer: 2500 }) != null) return;
-    document.dispatchEvent(new CustomEvent('balepatch:undo-note', { detail: JSON.stringify({ text }) }));
+  function note(text, kind) {
+    st.notes += 1;
+    document.dispatchEvent(new CustomEvent('balepatch:undo-note', { detail: JSON.stringify({ text, kind: kind || 'note' }) }));
   }
 
   // ---- Bale's client (webSdk) and its send calls ----
@@ -275,12 +235,14 @@
     if (!kind || !cfg.on || !action.payload) { st.passed += 1; return action; }
     if (kind === 'delete' && !deleteWindowOpen()) { st.retryPassed += 1; return action; }
     if (kind !== 'forward' && kind !== 'delete' && !userActing()) { st.noUserPassed += 1; return action; }
+    // One at a time, as Telegram: the one before is made final now and its bar gives way to this one.
+    for (const o of [...items.values()]) { st.replaced += 1; if (o.mode === 'after') expire(o.id); else commit(o.id, 'next'); }
     const p = action.payload;
     const id = 'u' + Date.now().toString(36) + (++seq);
     const peer = curPeer();
     const mode = AFTER.has(kind) ? 'after' : 'held';
     const info = { id, kind, mode, at: Date.now(), ms: cfg.ms, count: 1 };
-    const h = { id, kind, mode, action, peer, info, timer: 0, toastId: null, sent: null };
+    const h = { id, kind, mode, action, peer, info, timer: 0, sent: null };
     if (kind === 'forward') {
       const dest = Array.isArray(p.destPeer) ? p.destPeer : [];
       const msgs = Array.isArray(p.messages) ? p.messages : [];
@@ -289,6 +251,7 @@
       info.toCount = dest.length;
       h.sent = new Map(dest.filter((d) => d && d.id != null).map((d) => [peerKey(d), { peer: { id: d.id, type: Number(d.type) || PRIVATE }, rids: [] }]));
       if (!hookSends()) info.noSdk = true;
+      if (window[Symbol.for('balepatch.toastWrapped')]) skipForward.push({ at: Date.now() });
       st.heldForward += 1;
     } else if (kind === 'delete') {
       const ids = Array.isArray(p.ids) ? p.ids : [];
@@ -326,10 +289,6 @@
     h.timer = setTimeout(() => (mode === 'after' ? expire(id) : commit(id)), cfg.ms);
     if (kind === 'leave') leaveNow(h);
     hideRule();
-    // Bale's toast after the click that made the action has finished (it is drawn by React). A forward waits for
-    // Bale's own toast first (onBaleToast), when the helper is wrapped.
-    if (kind === 'forward' && window[Symbol.for('balepatch.toastWrapped')]) setTimeout(() => { if (!h.merged && items.has(id)) { st.ownAfterWait += 1; showToast(h); } }, BALE_WAIT);
-    else setTimeout(() => showToast(h), 0);
     send();
     return mode === 'after' ? action : { type: 'BalePatch/Held', payload: { id, kind } };
   }
@@ -350,19 +309,6 @@
     if (i.kind === 'kick') return (q(i.chat) || 'عضو') + ' از ' + (q(i.group) || 'گروه') + ' بیرون شد';
     return 'انجام شد';
   }
-  function showToast(h) {
-    if (!items.has(h.id) || h.merged) return;
-    const left = Math.max(1000, h.info.at + h.info.ms - Date.now());
-    const tid = baleToast(titleOf(h.info), {
-      autoCloseTimer: left, showTimerProgress: true, pauseOnHover: false,
-      clickableText: 'بازگردانی', clickableIconColor: 'color_primary_p_50',
-      onClick: () => { undo(h.id); },
-    });
-    if (tid != null) { h.toastId = tid; h.info.toast = 'bale'; st.toastShown += 1; } else { h.info.toast = 'own'; st.toastFallback += 1; }
-    send();
-  }
-  function dropToast(h) { if (h.toastId != null && toastApi) toastApi.dismiss(h.toastId); h.toastId = null; }
-
   // ---- the end of the time ----
   function expire(id) {
     const h = items.get(id);
@@ -388,7 +334,6 @@
     if (!h) return;
     items.delete(id);
     clearTimeout(h.timer);
-    if (why) dropToast(h);
     if (h.mode === 'after') { send(); return; }
     try {
       const s = store();
@@ -420,20 +365,19 @@
     if (!h) return false;
     items.delete(key);
     clearTimeout(h.timer);
-    dropToast(h);
     st.undone += 1;
-    if (h.kind === 'forward' && !h.merged) { recentlyUndone.push({ at: Date.now() }); if (recentlyUndone.length > 5) recentlyUndone.shift(); }
     if (h.mode === 'held') {
       unhide(h);
       hideRule();
-      note({ delete: 'حذف لغو شد', clear: 'پاک کردن تاریخچه لغو شد', leave: h.info.group ? 'خروج لغو شد' : 'حذف گفت‌وگو لغو شد' }[h.kind] || 'لغو شد');
+      note({ delete: 'حذف لغو شد', clear: 'پاک کردن تاریخچه لغو شد', leave: h.info.group ? 'خروج لغو شد' : 'حذف گفت‌وگو لغو شد' }[h.kind] || 'لغو شد', 'undone');
     } else {
       reverse(h).then((r) => {
         st.lastReverse = h.kind + ':' + r;
         if (r === 'ok') st.reversed += 1; else st.reverseFailed += 1;
-        const ok = { forward: 'بازارسال پس گرفته شد', edit: 'متن قبلی پیام برگشت', kick: 'عضو دوباره به گروه افزوده می‌شود' };
-        if (r === 'ok') { if (ok[h.kind]) note(ok[h.kind]); } // Bale's unblock epic says so itself
-        else note({ forward: 'پس گرفتن بازارسال نشد', edit: 'برگرداندن ویرایش نشد', block: 'رفع مسدودی نشد', kick: 'افزودن دوبارهٔ عضو نشد' }[h.kind] + ' (' + r + ')');
+        // Bale's own unblock toast is kept away (onBaleToast), so the block note is ours too, in the bars' one look.
+        const ok = { forward: 'بازارسال پس گرفته شد', edit: 'متن قبلی پیام برگشت', kick: 'عضو دوباره به گروه افزوده می‌شود', block: 'مسدود کردن لغو شد' };
+        if (r === 'ok') { if (ok[h.kind]) note(ok[h.kind], 'undone'); }
+        else note({ forward: 'پس گرفتن بازارسال نشد', edit: 'برگرداندن ویرایش نشد', block: 'رفع مسدودی نشد', kick: 'افزودن دوبارهٔ عضو نشد' }[h.kind] + ' (' + r + ')', 'failed');
         send();
       }, (e) => { fail(e); st.reverseFailed += 1; send(); });
     }
@@ -476,6 +420,7 @@
     const p = h.action.payload;
     if (h.kind === 'block') {
       if (!s) return 'no-store';
+      if (window[Symbol.for('balepatch.toastWrapped')]) skipUnblockUntil = Date.now() + 15000;
       s.dispatch({ type: 'Users/Unblock', payload: p.peer });
       return 'ok';
     }
@@ -587,16 +532,25 @@
     try {
       if (d.cmd === 'undo') undo(d.id);
       else if (d.cmd === 'commit') { if (d.id) commit(d.id, 'now'); else for (const k of [...items.keys()]) commit(k, 'now'); }
+      else if (d.cmd === 'flush') flush(!!d.keepLeave);
       else if (d.cmd === 'set') {
         if (typeof d.on === 'boolean') cfg.on = d.on;
-        if (Number(d.seconds) >= 3 && Number(d.seconds) <= 60) cfg.ms = Number(d.seconds) * 1000;
         if (!cfg.on) for (const k of [...items.keys()]) commit(k, 'now');
         send();
-      } else if (d.cmd === 'status') { hook(); findToast(); send(); }
+      } else if (d.cmd === 'status') { hook(); send(); }
     } catch (e) { fail(e); send(); }
   });
-  // Bale's toast helper may load later than this script: look for it once the page has settled.
-  setTimeout(findToast, 4000);
+  // The chat was left (undo.js watches the address): everything waiting is made final now, as Telegram's
+  // ChatActivity.hideUndoViews. Kept: an item made in the last 2 s (a move the action itself caused) and, when the list
+  // is shown, a left or deleted chat (its own close; Telegram shows that bar on the chat list).
+  function flush(keepLeave) {
+    const now = Date.now();
+    for (const h of [...items.values()]) {
+      if (now - h.info.at < 2000 || (keepLeave && h.kind === 'leave')) { st.flushKept += 1; continue; }
+      st.flushed += 1;
+      if (h.mode === 'after') expire(h.id); else commit(h.id, 'leave');
+    }
+  }
 
   // Leaving with something waiting: ask first, and if the owner leaves anyway, send it (what he did, not undone).
   const waiting = () => [...items.values()].some((h) => h.mode === 'held');

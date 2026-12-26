@@ -7,11 +7,11 @@ An unofficial, open-source Chrome extension (Manifest V3) that adds features to 
 ## Features
 
 - **Navigation:** recent chats switcher (Alt+Q), back and forward between chats (Alt+←/→), the chat list, messages, menus, search results and the forward window from the keyboard, a command palette (Ctrl+K) and a shortcut list (?), jump to a chat's first message or to any date (Alt+G, Persian, Gregorian or Hijri calendar).
-- **Chat list:** work mode (hide muted chats), unread-only view (Alt+U), favourites (Alt+1…9), a colour per chat, newest-first ordering among equally good search matches.
-- **Messages:** stronger selection highlight, drag-select and Shift+click, copy with names and times (Alt+C), private notes, tasks and reminders made from messages, "unread from here", full dates (Persian, Gregorian and Hijri) on Bale's date labels.
+- **Chat list:** one rail button cycling four list views (all, work mode without muted chats, unread work chats, all unread; Alt+W and Alt+U), the archive and the stories moved from the top of the list to rail buttons, the folder tabs folded into a button at the end of the search box, an off-by-default setting that hides Bale's ads, favourites (Alt+1…9), a colour per chat, newest-first ordering among equally good search matches.
+- **Messages:** stronger selection highlight, drag-select and Shift+click, copy with names and times (Alt+C), download the selected messages' files as one ordered ZIP with a list, merge selected voices into one audio file with a list of times, forward without the sender's name, private notes, tasks and reminders made from messages, "unread from here", full dates (Persian, Gregorian and Hijri) on Bale's date labels.
 - **Writing:** saved snippets (`;`), Markdown and HTML converted to Bale's formatting, emoji panel from the keyboard (Alt+E), caption box fixes.
 - **Safety nets:** a 10-second undo after forwarding, deleting, editing, blocking, removing a member, clearing history or leaving a chat (Bale's own toast gets an "undo" button).
-- **Files and media:** drag a file out of a chat, copy a file to the Windows clipboard, better audio and video seek bars.
+- **Files and media:** drag a file out of a chat, copy a file to the Windows clipboard, better audio and video seek bars, download progress of a video that is still streaming.
 - **Voice to text on your own computer:** a button on every voice message transcribes it locally with [tinyasr](https://github.com/dkaraush/tinyasr) (Persian and English, with punctuation) and shows the text where Bale shows its own server transcript. Nothing is sent anywhere. Needs the optional [voice helper](tools/voice-helper/README.md).
 - **Privacy mode** (Alt+H) blurs names, avatars and messages; a **hidden preview** opens a chat without sending read receipts.
 

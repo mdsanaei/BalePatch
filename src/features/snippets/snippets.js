@@ -294,6 +294,7 @@
     key.forEach((e) => ro.observe(e));
     watched = key;
   }
+  const selecting = () => [...document.querySelectorAll('[data-sentry-component="SelectedModeBarFC"]')].some((b) => b.getClientRects().length > 0);
   function placeChips() {
     try { placeChip(); } finally { if (BP.compose && BP.compose.placeChip) BP.compose.placeChip(); }
   }
@@ -317,6 +318,8 @@
     watch([comp, box.closest('#chat_footer')]);
     // Not over Bale's full-screen photo viewer or a modal laid over the composer (owner, 2026-11-18).
     if (BP.covered(comp, r)) { chipWhy = 'covered'; chip.style.display = 'none'; return; }
+    // In select mode nothing is typed, and the chip would lie over the selection bar's buttons (batch-save/).
+    if (selecting()) { chipWhy = 'select-mode'; chip.style.display = 'none'; return; }
     chipWhy = 'shown';
     chip.style.display = '';
     const cw = chip.offsetWidth || 96;

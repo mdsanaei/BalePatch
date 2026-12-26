@@ -1,8 +1,9 @@
 // Feature: fast selection of many messages (the stronger highlight itself is pure CSS, in messages.css).
 //  - Press on a message and drag up or down: every message the pointer passes gets the same state the first one
 //    gets (all selected, or all unselected). Near the top or bottom edge the list scrolls. In select mode this
-//    starts anywhere on a message; outside it, only from the empty side of the row (on the bubble, dragging still
-//    selects text to copy), and the drag turns select mode on.
+//    starts anywhere on a message; outside it, as in Telegram, anywhere but on the bubble itself (the empty side of
+//    the row, the avatar, the gap between two messages; on the bubble, dragging still selects text to copy or drags
+//    a file out), and the drag turns select mode on.
 //  - Shift+click on a message selects the whole range from the last selected one. Bale already does this when
 //    Shift+clicking the round tick; this makes it work on the message itself too.
 // What Bale's public code shows: a message is div.message-item with a direct child div[role="checkbox"] (filled
@@ -38,6 +39,38 @@
     }
     return null;
   }
+
+  // The bubble of a message row. In Bale .message-block is the whole row (Chat chunk: a flex of the avatar
+  // div[data-message-avatar], the bubble, MessageSideOptions, the hover actions), so before 0.6.0.2 a drag outside
+  // select mode could start only on the tick (owner, 2026-12-19). When the row is clearly wider than its children,
+  // the bubble is its largest child other than the avatar (as notes.js partsOf); otherwise the block itself.
+  function bubbleOf(item) {
+    const block = item.querySelector('.message-block');
+    if (!block) return null;
+    const br = block.getBoundingClientRect();
+    let best = null, area = 0, l = Infinity, r = -Infinity;
+    for (const c of block.children) {
+      if (c.closest('.bp-ui')) continue;
+      const g = c.getBoundingClientRect();
+      if (g.width <= 0 || g.height <= 0) continue;
+      l = Math.min(l, g.left); r = Math.max(r, g.right);
+      if (!c.hasAttribute('data-message-avatar') && g.width * g.height > area) { area = g.width * g.height; best = c; }
+    }
+    return !best || br.width - (r - l) <= 40 ? block : best;
+  }
+  // A press on a gap of the message list (no message under it): the message at that height, if one is within 14px.
+  function itemNear(target, y) {
+    if (!target.querySelector || target.closest('.bp-ui') || !target.querySelector(MSG)) return null;
+    let best = null, dist = 15;
+    target.querySelectorAll(MSG).forEach((m) => {
+      const r = m.getBoundingClientRect();
+      if (!r.height) return;
+      const d = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0;
+      if (d < dist) { dist = d; best = m; }
+    });
+    return best;
+  }
+  const stats = { presses: 0, byRow: 0, byGap: 0, onBubble: 0, drags: 0 };
 
   let drag = null; // { origin, target, startX, startY, x, y, active, done:Set, last, scroller, timer, capped }
 
@@ -86,13 +119,20 @@
     return best;
   }
 
-  function autoScroll() {
-    if (!drag || !drag.active || !drag.scroller) return;
-    const r = drag.scroller.getBoundingClientRect();
-    let dy = 0;
-    if (drag.y < r.top + EDGE_PX) dy = -Math.ceil((r.top + EDGE_PX - drag.y) / 4);
-    else if (drag.y > r.bottom - EDGE_PX) dy = Math.ceil((drag.y - (r.bottom - EDGE_PX)) / 4);
-    if (dy) { drag.scroller.scrollTop += dy; paintTo(itemAtPointer()); }
+  // Runs on every pointer move and every 30 ms while a drag is on, so the range follows the pointer even when the
+  // last move came before Bale had turned select mode on (its click is asynchronous: before 0.6.0.6 a quick drag
+  // from unselected messages ticked only the origin, because nothing repainted the range afterwards).
+  function follow() {
+    if (!drag || !drag.active) return;
+    if (!drag.wasSelecting && !inSelectMode()) return; // wait for Bale; the interval calls this again
+    if (drag.scroller) {
+      const r = drag.scroller.getBoundingClientRect();
+      let dy = 0;
+      if (drag.y < r.top + EDGE_PX) dy = -Math.ceil((r.top + EDGE_PX - drag.y) / 4);
+      else if (drag.y > r.bottom - EDGE_PX) dy = Math.ceil((drag.y - (r.bottom - EDGE_PX)) / 4);
+      if (dy) drag.scroller.scrollTop += dy;
+    }
+    paintTo(itemAtPointer());
   }
 
   function endDrag() {
@@ -110,18 +150,23 @@
   }
 
   // Pointer events, not mouse events: when a page cancels pointerdown, Chrome stops sending the mouse events.
-  // In select mode a drag may start anywhere on a message. Outside it, a drag that starts on the empty side of a
-  // message row (not on the bubble, where dragging selects text to copy) turns select mode on, the way a click
-  // on Bale's tick does.
+  // In select mode a drag may start anywhere on a message. Outside it, a drag that starts anywhere but on the
+  // bubble (where dragging selects text to copy) turns select mode on, the way a click on Bale's tick does.
   window.addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'mouse' || e.button !== 0 || e.ctrlKey || e.metaKey || e.altKey) return;
-    const item = e.target.closest && e.target.closest(MSG);
+    if (!e.target.closest) return;
+    let item = e.target.closest(MSG), gap = false;
+    if (!item && !e.shiftKey) { item = itemNear(e.target, e.clientY); gap = !!item; }
     if (!item || !tick(item)) return;
     const selecting = inSelectMode();
     if (selecting && e.shiftKey) { e.preventDefault(); return; } // no text selection on Shift+click; the click handler does the range
     if (e.shiftKey) return;
     if (e.target.closest('a, button, input, textarea, video, audio, [contenteditable="true"]')) return;
-    if (!selecting && e.target.closest('.message-block')) return;
+    if (!selecting && !gap) {
+      const bubble = bubbleOf(item);
+      if (bubble && bubble.contains(e.target)) { stats.onBubble++; return; }
+    }
+    stats.presses++; if (gap) stats.byGap++; else if (!selecting) stats.byRow++;
     drag = {
       origin: item, target: !isChecked(item), startX: e.clientX, startY: e.clientY, x: e.clientX, y: e.clientY,
       active: false, done: new Set(), last: null, scroller: null, timer: null, capped: false, wasSelecting: selecting,
@@ -135,17 +180,16 @@
     if (!drag.active) {
       if (Math.abs(e.clientY - drag.startY) < DRAG_START_PX && Math.abs(e.clientX - drag.startX) < DRAG_START_PX) return;
       drag.active = true;
+      stats.drags++;
       document.documentElement.classList.add('bp-dragselect');
       const sel = window.getSelection && window.getSelection();
       if (sel) sel.removeAllRanges();
       drag.scroller = scrollerOf(drag.origin);
-      drag.timer = setInterval(autoScroll, 30);
+      drag.timer = setInterval(follow, 30);
       setState(drag.origin); // its own click will be swallowed, so set it here (this also turns select mode on)
       drag.last = drag.origin;
     }
-    // Bale turns select mode on asynchronously; wait for it before ticking the others.
-    if (!drag.wasSelecting && !inSelectMode()) return;
-    paintTo(itemAtPointer());
+    follow();
   }, true);
 
   const stopNative = (e) => { if (drag) e.preventDefault(); }; // no native drag-and-drop or text selection mid-drag
@@ -166,5 +210,5 @@
     t.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: true, view: window }));
   }, true);
 
-  BP.messages = { isChecked, inSelectMode };
+  BP.messages = { isChecked, inSelectMode, bubbleOf, stats: () => Object.assign({}, stats) };
 })();

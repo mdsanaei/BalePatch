@@ -3,11 +3,15 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const H = require('../src/features/recent-chats/history.js');
 
-test('parseChatUrl reads uid and threadId only on /chat', () => {
+test('parseChatUrl reads uid and threadId on Bale\'s chat routes', () => {
   assert.deepEqual(H.parseChatUrl('https://web.bale.ai/chat?uid=123'), { uid: '123' });
   assert.deepEqual(H.parseChatUrl('https://web.bale.ai/chat?uid=-55&threadId=9'), { uid: '-55', threadId: '9' });
   assert.equal(H.parseChatUrl('https://web.bale.ai/chat'), null);
-  assert.equal(H.parseChatUrl('https://web.bale.ai/contacts?uid=1'), null);
+  assert.deepEqual(H.parseChatUrl('https://web.bale.ai/archive?uid=4294968299'), { uid: '4294968299' });
+  assert.deepEqual(H.parseChatUrl('https://web.bale.ai/flow?uid=7'), { uid: '7' });
+  assert.deepEqual(H.parseChatUrl('https://web.bale.ai/contacts?uid=1'), { uid: '1' });
+  assert.equal(H.parseChatUrl('https://web.bale.ai/archive'), null);
+  assert.equal(H.parseChatUrl('https://web.bale.ai/profile?uid=1'), null);
   assert.equal(H.parseChatUrl('https://web.bale.ai/chat?uid=abc'), null);
   assert.equal(H.parseChatUrl('not a url'), null);
 });

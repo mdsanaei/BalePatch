@@ -140,14 +140,35 @@
     voiceReply(m.req, 'text', { text: texts.join('\n'), lang, seconds, elapsed });
   }
 
+  // ---- batch-save/: {bp:'fd', cmd:'save', req, blob, name} → 'saved-file' {path} or 'error'. A file the extension made
+  // (a ZIP of a chat's files, merged voices, their lists) goes to the Downloads folder, shown in Chrome's download
+  // bubble as usual. Through chrome.downloads, not a link in the page, so several files in a row ask no permission.
+  async function saveFile(m) {
+    if (!(m.blob instanceof Blob)) { reply(m.req, 'error', 'no-blob'); return; }
+    const name = BalePatch.safeName(m.name, 180); // Chrome refuses half-spaces and the like in a name
+    const url = URL.createObjectURL(m.blob);
+    try {
+      const id = await new Promise((res, rej) => chrome.downloads.download({ url, filename: name, conflictAction: 'uniquify', saveAs: false }, (i) => { const er = lastErr(); if (er || i == null) rej(new Error(er || 'no-id')); else res(i); }));
+      const how = await finished(id, 10 * 60 * 1000);
+      if (how !== 'complete') throw new Error(how);
+      const it = await search(id);
+      try { parent.postMessage({ bp: 'fd-r', req: m.req, stage: 'saved-file', path: (it && it.filename) || '' }, parentOrigin); } catch (_) { /* gone */ }
+    } catch (x) {
+      reply(m.req, 'error', String((x && x.message) || x).slice(0, 80));
+    } finally {
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+  }
+
   window.addEventListener('message', async (e) => {
     const m = e.data;
     if (e.source !== parent || e.origin !== parentOrigin || !m || m.bp !== 'fd') return;
     if (m.cmd === 'ping') { reply(m.req, 'pong'); return; }
+    if (m.cmd === 'save') { saveFile(m); return; }
     if (m.cmd === 'voice-ping') { askVoice({ cmd: 'ping' }).then((r) => voiceReply(m.req, 'voice-pong', { ok: !!r.ok, ready: !!r.ready, err: r.err || '' })); return; }
     if (m.cmd === 'voice') { voiceText(m).catch((x) => voiceReply(m.req, 'error', { err: String((x && x.message) || x).slice(0, 80) })); return; }
     if (m.cmd !== 'copy' || typeof m.key !== 'string' || typeof m.name !== 'string') return;
-    const name = m.name.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_').replace(/^[.\s]+/, '').slice(0, 120) || 'bale-file';
+    const name = BalePatch.safeName(m.name, 120, 'bale-file');
     try {
       const path = await save({ ...m, name });
       reply(m.req, 'saved');

@@ -330,7 +330,7 @@
       fromHistory();
       learn(uid, days, 'page');
       if (days.includes(want)) { st.landed += 1; return; }
-      if (Date.now() - t0 < 3500) { setTimeout(check, 400); return; }
+      if (Date.now() - t0 < 6000) { setTimeout(check, 400); return; } // the message is looked up first (chat-main.js goto)
       if (days.some((k) => k > want)) { st.later += 1; BP.toast('در ' + label + ' پیامی نبود؛ نخستین پیام پس از آن نشان داده شد'); } else st.unknown += 1;
     };
     setTimeout(check, 600);

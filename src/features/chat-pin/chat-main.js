@@ -75,7 +75,7 @@
 
   // The open chat as Bale's address names it: /chat?uid=<n>, a group or channel being its peer id + 2^32.
   function addressPeer() {
-    if (!/^\/chat/.test(location.pathname)) return null;
+    if (!/^\/(chat|archive|flow|contacts|lightweight_chat|ai)\/?$/.test(location.pathname)) return null; // the routes of history.js CHAT_ROUTE
     const raw = new URLSearchParams(location.search).get('uid');
     if (!raw || !/^\d+$/.test(raw)) return null;
     const uid = Number(raw);
@@ -91,7 +91,7 @@
     }
     return null;
   }
-  const stats = { asks: 0, pins: 0, unpins: 0, noPeer: 0, noType: 0, noStore: 0, saved: 0, firsts: 0, lasts: 0, dayReads: 0, dateJumps: 0, monthScans: 0, monthCalls: 0, monthDone: 0, monthErrors: 0, monthNoSdk: 0, lastMonthError: '' };
+  const stats = { asks: 0, pins: 0, unpins: 0, noPeer: 0, noType: 0, noStore: 0, saved: 0, firsts: 0, lasts: 0, dayReads: 0, dateJumps: 0, byMessage: 0, byDate: 0, lookupMiss: 0, lookupErrors: 0, lastLookup: '', monthScans: 0, monthCalls: 0, monthDone: 0, monthErrors: 0, monthNoSdk: 0, lastMonthError: '' };
   function pinnedSet(state) {
     const pd = state.dialogsStore && state.dialogsStore.fullDialogs && state.dialogsStore.fullDialogs.pinnedDialogs;
     const set = pd ? (typeof pd.get === 'function' ? pd.get(0) || pd.get('0') : pd[0]) : null;
@@ -166,7 +166,17 @@
   // Bale's own History/GoToDate, as MessagesList's handleGoToSelectedDate sends it (a click on the floating date label):
   // {peer, date} with date the local midnight of the day. The epic loads the history around it from the server
   // (loadHistory BACKWARD 40) and shows the first message at or after that moment.
-  function gotoDate(date) {
+  // Show a message, or the first message of a day, in the open chat. History/GoToDate alone is not exact: Bale's epic
+  // (MainRoutes) calls loadHistory(peer, date, BACKWARD) and goes to the FIRST message of that answer (or its
+  // nextMessageId), i.e. the oldest of the batch before the date, so the message wanted may be far from the place Bale
+  // loads and is never drawn (owner, 2026-12-19: «رفتن به پیام» on an older note said the message was not found, and
+  // found it after he had scrolled up to it himself). So the message is looked up first through Bale's own client,
+  // loadHistory(peer, date − 1, FORWARD, 10) (no store write; the call the calendar uses), and History/GotoMessage is
+  // dispatched with its rid, date and senderUid, as a click on a reply quote or a search hit does (Bale loads the history
+  // around it and highlights it). exact: a message at exactly `date` (a note's or a task's message); otherwise the first
+  // at or after it (a calendar day). Without the client, or when nothing is found, GoToDate as before. The answer comes
+  // at once; the outcome as balepatch:chatops-goto {req, ok, how: message|date, reason}.
+  function gotoDate(date, exact, req) {
     const peer = addressPeer();
     if (!peer) { stats.noPeer++; return { ok: false, reason: 'no-chat' }; }
     const st = findStore();
@@ -175,9 +185,27 @@
     if (!cur || Number(cur.id) !== peer.id) return { ok: false, reason: 'not-current' };
     const t = Number(date);
     if (!t) return { ok: false, reason: 'no-date' };
-    st.dispatch({ type: 'History/GoToDate', payload: { peer: cur, date: t } });
-    stats.dateJumps++;
-    return { ok: true, uid: peer.uid };
+    const tell = (d) => document.dispatchEvent(new CustomEvent('balepatch:chatops-goto', { detail: JSON.stringify({ req, uid: peer.uid, ...d }) }));
+    const byDate = (why) => {
+      st.dispatch({ type: 'History/GoToDate', payload: { peer: cur, date: t, highlight: true } });
+      stats.dateJumps++; stats.byDate++; stats.lastLookup = why;
+      tell({ ok: true, how: 'date', reason: why });
+    };
+    const s = findSdk();
+    const msg = s && s.core && s.core.messaging;
+    if (!msg || typeof msg.loadHistory !== 'function') { byDate('no-sdk'); return { ok: true, uid: peer.uid, req }; }
+    (async () => {
+      let list;
+      try { list = await settle(msg.loadHistory(cur, t - 1, FORWARD, 10), 8000); } catch (e) { stats.lookupErrors++; byDate('lookup-' + String((e && e.message) || e).slice(0, 40)); return; }
+      const all = (Array.isArray(list) ? list : []).filter((m) => m && Number(m.date) >= t).sort((a, b) => Number(a.date) - Number(b.date));
+      const m = exact ? all.find((x) => Number(x.date) === t) : all[0];
+      if (!m || m.rid == null) { stats.lookupMiss++; byDate(all.length ? 'no-exact' : 'none-after'); return; }
+      if (addressPeer() === null || addressPeer().uid !== peer.uid) { tell({ ok: false, reason: 'chat-changed' }); return; }
+      st.dispatch({ type: 'History/GotoMessage', payload: { peer: cur, date: m.date, rid: m.rid, senderUid: m.senderUid, highlight: true }, meta: { '@@priority': 2 } });
+      stats.dateJumps++; stats.byMessage++; stats.lastLookup = 'message';
+      tell({ ok: true, how: 'message', date: Number(m.date) });
+    })();
+    return { ok: true, uid: peer.uid, req };
   }
 
   // Bale's client object: a React context value holding webSdk (as peek-main.js and undo-main.js find it).
@@ -272,7 +300,7 @@
       else if (msg.cmd === 'me') answer(me());
       else if (msg.cmd === 'first' || msg.cmd === 'last') answer(goEdge(msg.cmd === 'first'));
       else if (msg.cmd === 'days') answer(days());
-      else if (msg.cmd === 'goto') answer(gotoDate(msg.date));
+      else if (msg.cmd === 'goto') answer(gotoDate(msg.date, !!msg.exact, msg.req));
       else if (msg.cmd === 'monthdays') answer(monthDays(msg.from, msg.to, msg.req));
       else if (msg.cmd === 'status') answer({ ok: true, ...stats, store: !!findStore() });
       else answer({ ok: false, reason: 'unknown-cmd' });

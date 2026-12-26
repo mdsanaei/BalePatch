@@ -80,6 +80,7 @@
 
   function show(r) {
     if (node) return;
+    if (BP.updateDot) return; // BalePatch's about.js shows a red dot and the steps instead (owner, 2026-12-19)
     const el = document.createElement('div');
     el.className = P + '-upd';
     el.setAttribute('role', 'status');

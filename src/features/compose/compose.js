@@ -180,6 +180,7 @@
     // Same anchor and side as «متن آماده» (BP.chipSpot): never the box's own direction, which Bale flips with the text.
     const { comp, rect: r, lo, hi, rtl } = BP.chipSpot(box);
     if (BP.covered(comp, r)) { chip.style.display = 'none'; return; } // under a photo viewer or a modal
+    if ([...document.querySelectorAll('[data-sentry-component="SelectedModeBarFC"]')].some((x) => x.getClientRects().length > 0)) { chip.style.display = 'none'; return; } // select mode
     chip.style.display = '';
     const cw = chip.offsetWidth || 90, ch = chip.offsetHeight || 26;
     // On the same row as «متن آماده» and right after it (counted by its width); in its place when that one is not

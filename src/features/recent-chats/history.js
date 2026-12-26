@@ -15,11 +15,15 @@
     return threadId ? { uid, threadId } : { uid };
   }
 
-  // Bale opens a chat at /chat?uid=<id>[&threadId=<id>]; anything else is not a chat page.
+  // Bale opens a chat at /<route>?uid=<id>[&threadId=<id>]: /chat from the chat list, and the same chat page under the
+  // other sections' routes (index bundle, route names `G`: chat, archive, flow «مجله», contacts, lightweight_chat, ai),
+  // e.g. /archive?uid=… for a chat opened from the archive (owner, 2026-12-19: a channel there had no chat key, so «یادداشت
+  // روی پیام» said no chat was open). The key is the uid alone, whatever the route.
+  const CHAT_ROUTE = /^\/(chat|archive|flow|contacts|lightweight_chat|ai)\/?$/;
   function parseChatUrl(href) {
     let url;
     try { url = new URL(href); } catch (_) { return null; }
-    if (!/^\/chat\/?$/.test(url.pathname)) return null;
+    if (!CHAT_ROUTE.test(url.pathname)) return null;
     const uid = url.searchParams.get('uid');
     if (!uid || !/^-?\d+$/.test(uid)) return null;
     const threadId = url.searchParams.get('threadId');
@@ -113,7 +117,7 @@
 
   const api = {
     MAX_ITEMS, MAX_STACK,
-    keyOf, keyToRef, parseChatUrl, chatPath,
+    CHAT_ROUTE, keyOf, keyToRef, parseChatUrl, chatPath,
     recordVisit, updateInfo, removeItem,
     emptyNav, navVisit, navMove, isValidNav,
     normalize, filterItems,

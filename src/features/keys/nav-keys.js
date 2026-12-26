@@ -34,7 +34,8 @@
 
   // Folder tabs: the active one is the only tab whose class list differs from the others' (as unread-filter.js).
   function tabs() {
-    return Array.from(document.querySelectorAll('[data-testid="dialog-tab"]')).filter((t) => visible(t) && !t.closest('.bp-ui'));
+    // Tabs folded into «پوشه‌ها» (top-bar.js) are hidden but still Bale's, and still clickable.
+    return Array.from(document.querySelectorAll('[data-testid="dialog-tab"]')).filter((t) => (visible(t) || t.closest('[data-bp-fold-hidden]')) && !t.closest('.bp-ui'));
   }
   function activeTab(list) {
     const count = new Map();

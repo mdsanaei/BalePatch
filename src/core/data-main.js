@@ -37,6 +37,35 @@
     }
     return null;
   }
+  // A DOM node's `__reactFiber$` is the copy it was created with; React swaps the two copies on every render, so its
+  // `.return` chain may carry the props of the render before (0.6.0.8: the 4th ticked photo was missing from the ZIP,
+  // the bar's props read one tick behind). The current copy is the one whose chain ends at the root's `current`.
+  function currentFiber(f) {
+    if (!f || !f.alternate) return f;
+    let r = f;
+    for (let i = 0; r.return && i < 5000; i++) r = r.return;
+    return r.tag === 3 && r.stateNode && r.stateNode.current === r ? f : f.alternate;
+  }
+  // Bale's select slice (name "select": {selectedMessages: Map<`${rid}-${date}-${senderUid}`, container>, singleMode,
+  // type, fromPeer, destPeer}); the selection bar draws exactly its values, so it is read here first.
+  function selectSlice(state) {
+    if (!state || typeof state !== 'object') return null;
+    const ok = (s) => s && typeof s === 'object' && s.selectedMessages instanceof Map && 'singleMode' in s;
+    if (ok(state.select)) return state.select;
+    for (const k of Object.keys(state)) if (ok(state[k])) return state[k];
+    return null;
+  }
+  let selRead = { store: 0, fiber: 0 };
+  function selectedList(from) {
+    const st = findStore(from);
+    const sl = st && selectSlice(st.getState());
+    if (sl && sl.selectedMessages.size) { selRead.store += 1; return [...sl.selectedMessages.values()]; }
+    const bar = from || document.querySelector('[data-sentry-component="SelectedModeBarFC"]');
+    const f = bar && fiberOf(bar);
+    const p = f && climb(currentFiber(f), (q) => (Array.isArray(q.selectedMessages) ? q : null), 60);
+    if (p) { selRead.fiber += 1; return p.selectedMessages; }
+    return null;
+  }
   const isStore = (s) => s && typeof s === 'object' && typeof s.dispatch === 'function' && typeof s.getState === 'function';
   const storeIn = (p) => (p && typeof p === 'object' ? (isStore(p.store) ? p.store : p.value && isStore(p.value.store) ? p.value.store : null) : null);
   let store = null;
@@ -140,14 +169,66 @@
     const k = Object.keys(msg).find((x) => KIND[x] && msg[x]);
     return k ? KIND[k] : '';
   }
+  // A message's content as Bale reads it (module 37574 `I4`): a forwarded message has `message.emptyMessage` and its
+  // content in `quotedMessage.quotedMessageContent`. Reading only `message` missed every forwarded file (owner,
+  // 2026-12-20: four photos selected, one of them forwarded, the ZIP had three).
+  function contentOf(mc) {
+    if (!mc) return null;
+    const q = mc.quotedMessage && mc.quotedMessage.quotedMessageContent;
+    return mc.message && mc.message.emptyMessage && q ? q : mc.message;
+  }
+  // The selection with every album opened into its files, for batch-save/ (owner, 2026-12-20: four photos sent in a
+  // row, one ZIP of three). Bale's selection holds an album through `SL` (chunk 1587 module 61632 `D`): each media of
+  // `albumMessage.mediaList` ({randomId, media, date}) becomes the history message with that rid, else a copy of the
+  // album message with `message: {documentMessage: media}`; when the album message's own rid is one of its media's
+  // randomId, that entry is the album message itself, which has no documentMessage. Opened here: every media of an
+  // album message (also `albumMessage.items` [{messageId:{rid,date}, documentMessage}]) is an entry of its own; an
+  // entry already there by rid (or, for an album's media, by fileId) is not repeated.
+  // → [{mc, rid, date, content, doc|null, fromAlbum}]
+  const docIn = (c) => (c && c.documentMessage && c.documentMessage.fileId != null ? c.documentMessage : null);
+  function expandSelection(list) {
+    const out = []; const rids = new Set(); const files = new Set();
+    const push = (e) => {
+      if (rids.has(e.rid)) return;
+      if (e.doc && e.fromAlbum && files.has(String(e.doc.fileId))) return;
+      rids.add(e.rid); if (e.doc) files.add(String(e.doc.fileId)); out.push(e);
+    };
+    const plain = []; const albums = [];
+    for (const mc of list || []) {
+      if (!mc) continue;
+      const c = contentOf(mc);
+      const al = c && c.albumMessage;
+      const media = al ? (Array.isArray(al.mediaList) && al.mediaList.length ? al.mediaList.map((m) => ({ rid: m.randomId, date: m.date, doc: m.media || m.documentMessage })) : Array.isArray(al.items) ? al.items.map((m) => ({ rid: m.messageId && m.messageId.rid, date: m.messageId && m.messageId.date, doc: m.documentMessage })) : []) : [];
+      const withDoc = media.filter((m) => m.doc && m.doc.fileId != null);
+      if (withDoc.length) albums.push({ mc, media: withDoc });
+      else plain.push({ mc, rid: mc.rid != null ? String(mc.rid) : '', date: Number(mc.date) || 0, content: c, doc: docIn(c), fromAlbum: false });
+    }
+    // Plain entries first, so a media already selected as its own message keeps that message (sender, caption).
+    for (const e of plain) if (e.doc) push(e);
+    for (const { mc, media } of albums) {
+      media.forEach((m, i) => push({ mc, rid: m.rid != null ? String(m.rid) : `${mc.rid}-${i}`, date: Number(m.date != null ? m.date : (Number(mc.date) || 0) + i) || 0, content: { documentMessage: m.doc }, doc: m.doc, fromAlbum: true }));
+    }
+    for (const e of plain) if (!e.doc) { if (!e.rid || !rids.has(e.rid)) { if (e.rid) rids.add(e.rid); out.push(e); } }
+    return out;
+  }
   function describe(state, mc, myId, peer) {
-    const text = textOf(mc.message) || textOf(mc.quotedMessage && mc.message && mc.message.emptyMessage ? mc.quotedMessage.quotedMessageContent : null);
-    const kind = kindOf(mc.message);
+    const c = contentOf(mc);
+    const text = textOf(c) || textOf(mc.message);
+    const kind = kindOf(c);
     let sender;
     if (mc.isOut || (myId != null && mc.senderUid === myId)) sender = '';
     else if (mc.senderUid && mc.senderUid !== (peer && peer.id)) sender = nameOf(state, { type: PRIVATE, id: mc.senderUid });
     else sender = nameOf(state, peer);
-    return { date: Number(mc.date), out: !!(mc.isOut || (myId != null && mc.senderUid === myId)), sender, text, kind };
+    return { date: Number(mc.date), rid: mc.rid != null ? String(mc.rid) : '', out: !!(mc.isOut || (myId != null && mc.senderUid === myId)), sender, text, kind, file: fileInfo(c) };
+  }
+  // A message's file for batch-save/ (name, type, size, Bale's kind, duration in seconds), or null.
+  function fileInfo(msg) {
+    const d = msg && msg.documentMessage;
+    if (!d || d.fileId == null) return null;
+    const x = d.ext || {};
+    const kind = x.documentExVoice ? 'voice' : x.documentExPhoto ? 'photo' : x.documentExVideo ? 'video' : x.documentExGif ? 'gif' : (x.documentExAudio || x.documentExMusic || /^audio\//.test(d.mimeType || '')) ? 'audio' : 'document';
+    const ex = x.documentExVoice || x.documentExVideo || x.documentExAudio || x.documentExMusic || x.documentExGif || {};
+    return { name: String(d.name || ''), mime: String(d.mimeType || ''), size: Number(d.fileSize) || 0, kind, duration: Number(ex.duration) || 0, w: Number(ex.width || (x.documentExPhoto && x.documentExPhoto.width)) || 0, h: Number(ex.height || (x.documentExPhoto && x.documentExPhoto.height)) || 0 };
   }
 
   // Pinned chats of the «all» list, in the order Bale shows them: fullDialogs.pinnedDialogs is Map<folderId,
@@ -256,6 +337,27 @@
     return { ok: true, folder: folderId, folderName: folder && folder.name ? String(folder.name) : '', folders: folders.length, archived: archived.size, loaded: mapValues(fd.dialogs).length, inView, muted, noType, list };
   }
 
+  // The archive (folder 11) for the rail button of archive-rail.js (0.5.1): how many chats it holds and how many of
+  // them have unread messages and are not muted (Bale's archive row shows those names in bold).
+  function archiveInfo() {
+    const st = findStore();
+    if (!st) return { ok: false, reason: 'no-store' };
+    const state = st.getState();
+    const fd = state.dialogsStore && state.dialogsStore.fullDialogs;
+    const folders = state.folders && Array.isArray(state.folders.folders) ? state.folders.folders : [];
+    const f = folders.find((x) => x && Number(x.id) === 11);
+    const peers = f && Array.isArray(f.peers) ? f.peers.filter((p) => p && p.id != null) : [];
+    let unread = 0;
+    if (fd && fd.dialogs) {
+      const want = new Set(peers.map(folderUid));
+      for (const d of mapValues(fd.dialogs)) {
+        if (!d || !d.peer || !want.has(urlUid(d.peer))) continue;
+        if (((Number(d.unreadCount) || 0) > 0 || d.markedAsUnread) && !mutedOf(state, d.peer)) unread += 1;
+      }
+    }
+    return { ok: true, total: peers.length, unread };
+  }
+
   // Every chat Bale has loaded into its chat list (not only unread), newest first; used to choose favourites.
   function chatList() {
     const st = findStore();
@@ -275,13 +377,17 @@
   function selected() {
     const bar = document.querySelector('[data-sentry-component="SelectedModeBarFC"]');
     const f = bar && fiberOf(bar);
-    const props = f && climb(f, (p) => (Array.isArray(p.selectedMessages) ? p : null), 60);
+    const props = f && climb(currentFiber(f), (p) => (Array.isArray(p.selectedMessages) ? p : null), 60);
     if (!props) return { ok: false, reason: bar ? 'no-props' : 'no-bar' };
     const st = findStore(bar);
     const state = st ? st.getState() : {};
     const peer = props.currentPeer || (state.dialogsStore && state.dialogsStore.fullDialogs && state.dialogsStore.fullDialogs.currentPeer) || null;
-    const msgs = props.selectedMessages.map((mc) => describe(state, mc, props.myId, peer)).sort((a, b) => a.date - b.date);
-    return { ok: true, chat: nameOf(state, peer), messages: msgs };
+    const list = selectedList(bar) || props.selectedMessages;
+    const msgs = list.map((mc) => describe(state, mc, props.myId, peer)).sort((a, b) => a.date - b.date);
+    // For batch-save/: albums opened into their files (expandSelection); `messages` stays one row per selected message.
+    const ex = expandSelection(list);
+    const expanded = ex.map((e) => (e.fromAlbum ? describe(state, { ...e.mc, rid: e.rid, date: e.date, message: e.content, quotedMessage: undefined }, props.myId, peer) : describe(state, e.mc, props.myId, peer))).sort((a, b) => a.date - b.date);
+    return { ok: true, chat: nameOf(state, peer), messages: msgs, expanded, albums: ex.filter((e) => e.fromAlbum).length };
   }
 
   function message(target) {
@@ -581,6 +687,8 @@
     try {
       if (msg.cmd === 'unread') answer(unreadList());
       else if (msg.cmd === 'work') answer(workList());
+      else if (msg.cmd === 'archive') answer(archiveInfo());
+      else if (msg.cmd === 'folder') { const st = findStore(); const fd = st && st.getState().dialogsStore && st.getState().dialogsStore.fullDialogs; const c = fd && fd.currentCategory; answer(c ? { ok: true, type: c.type, id: c.id } : { ok: false, reason: st ? 'no-category' : 'no-store' }); }
       else if (msg.cmd === 'chats') answer(chatList());
       else if (msg.cmd === 'name') answer(nameByUid(msg.uid));
       else if (msg.cmd === 'selected') answer(selected());
@@ -602,6 +710,9 @@
     store: () => findStore(),
     mutedOf,
     nameOf,
+    expandSelection,
+    selectedList,
+    selectedRead: () => ({ ...selRead }),
     dialogOf: (state, peer) => { const fd = state.dialogsStore && state.dialogsStore.fullDialogs; return fd ? mapGet(fd.dialogs, peer.id) : null; },
   };
 })();

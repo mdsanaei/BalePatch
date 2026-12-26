@@ -2,6 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mock Bale (BalePatch test)</title>
 <style>
   /* Bale's global rules (index bundle): no text selection on the page and no native image drag; its photo bubble's img sets user-drag back to auto (Chat chunk, .G_EJCI). */
@@ -16,27 +17,39 @@
   }
   body { margin:0; font-family: Tahoma, sans-serif; background:var(--color-neutrals-n-00); color:var(--color-neutrals-n-500); height:100vh; display:flex; }
   /* left navigation rail, like Bale's NavigationFC (in RTL it sits at the far left, after the sidebar) */
-  [data-sentry-component="NavigationFC"] { width:72px; border-right:1px solid var(--color-neutrals-n-30); order:3; background:var(--color-neutrals-n-00); }
-  .ItemsWrapper { display:flex; flex-direction:column; align-items:center; padding-top:8px; }
-  .NavItem { position:relative; width:64px; padding:8px 0; display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer; border-radius:12px; }
+  /* Bale's own rail sizes (Navigation.tsx CSS in the build of 2026-12-09, html font-size 10px): NavWrapper min-width
+     91px, ItemsWrapper 20px down, NavItem padding-block 11px with row-gap 6px, IconWrapper 2.4rem, Title at normal size. */
+  [data-sentry-component="NavigationFC"] { min-width:91px; display:flex; flex-direction:column; align-items:center; border-right:1px solid var(--color-neutrals-n-30); order:3; background:var(--color-neutrals-n-10, var(--color-neutrals-n-00)); }
+  .ItemsWrapper { display:flex; flex-direction:column; flex:1 100% 0; justify-content:flex-start; margin-top:20px; width:100%; }
+  .NavItem { position:relative; width:100%; padding-block:11px; display:flex; flex-direction:column; align-items:center; row-gap:6px; cursor:pointer; border-radius:5px; }
   .NavItem:hover { background:var(--color-neutrals-n-20); }
-  /* like the owner's rail (2026-11-16): the icon sits in a taller pill box, so a label is far from its icon */
-  .NavItem .IconWrapper { position:relative; width:56px; height:36px; display:flex; align-items:center; justify-content:center; border-radius:16px; margin-bottom:6px; }
+  .NavItem .ActiveTabSelector { position:absolute; inset-inline-start:0; top:0; bottom:0; margin:auto 0; width:4px; height:48px; background:var(--color-primary-p-50); display:none; }
+  .NavItem.active .ActiveTabSelector { display:block; }
+  .NavItem .IconWrapper { position:relative; width:24px; height:24px; }
   .NavItem .Badge { position:absolute; top:-6px; left:-10px; background:#e53935; color:#fff; font-size:10px; border-radius:9px; padding:1px 5px; }
-  .NavItem .Title { font-size:11px; color:var(--color-neutrals-n-300); }
-  .NavItem.active .Title { color:var(--color-primary-p-50); font-weight:bold; }
+  .NavItem .Title { font-size:13px; color:var(--color-neutrals-n-300); }
+  .NavItem.active .Title { color:var(--color-primary-p-50); font-size:14px; }
   .NavItem.active svg { --bi-color: var(--color-primary-p-50); }
   .NavItem svg { --bi-color: var(--color-neutrals-n-300); }
   #sidebar { width:340px; border-left:1px solid var(--color-neutrals-n-30); display:flex; flex-direction:column; order:1; }
   [data-sidebar-search-bar] { padding:10px; }
   [data-sidebar-search-bar] input { width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; border:1px solid var(--color-neutrals-n-30); background:var(--color-neutrals-n-00); color:inherit; font:inherit; }
   #panel { overflow:auto; flex:1; }
+  #perf-loaf-sidebar { display:flex; flex-direction:column; flex:1; min-height:0; transition:transform .3s; }
+  #appbar { min-height:44px; display:flex; flex-direction:column; justify-content:center; padding:4px 12px 0; }
+  .MockLogo { font-weight:700; font-size:18px; color:var(--color-primary-p-50); }
+  .MockStoryAvatars { display:inline-flex; gap:0; margin-inline-start:10px; vertical-align:middle; cursor:pointer; }
+  .MockStoryAvatars i { width:24px; height:24px; border-radius:50%; border:2px solid var(--color-primary-p-50); margin-inline-start:-8px; background:#c9d6e3; display:inline-block; }
+  .MockStoryRow { height:88px; display:flex; gap:12px; align-items:center; overflow:hidden; }
+  .MockStoryRow i { width:56px; height:56px; border-radius:50%; border:3px solid var(--color-primary-p-50); background:#c9d6e3; display:inline-block; flex:0 0 auto; }
+  #tabs .TabCount { display:inline-block; min-width:16px; margin-inline-start:4px; padding:0 4px; border-radius:8px; background:var(--color-primary-p-50); color:#fff; font-size:11px; text-align:center; }
   #tabs { display:flex; gap:4px; padding:0 10px 6px; border-bottom:1px solid var(--color-neutrals-n-30); }
   #tabs [data-testid="dialog-tab"] { padding:5px 10px; border-radius:14px; cursor:pointer; font-size:13px; color:var(--color-neutrals-n-300); }
   #tabs [data-testid="dialog-tab"].TabActive { background:var(--color-primary-p-50); color:#fff; }
   .item { padding:14px 16px; border-bottom:1px solid var(--color-neutrals-n-30); cursor:pointer; user-select:none; }
   .item:hover { background:var(--color-neutrals-n-20); }
   .item .count { float:left; background:var(--color-primary-p-50); color:#fff; font-size:11px; border-radius:10px; padding:1px 7px; }
+  .item .count.muted { background:var(--color-neutrals-n-300, #9e9e9e); }
   .item.marked::after { content:' ●'; color:var(--color-primary-p-50); }
   [aria-label="message-menu"] { position:fixed; z-index:50; background:var(--color-neutrals-n-00); border-radius:12px; box-shadow:0 6px 24px rgba(0,0,0,.2); }
   [aria-label="message-menu"] [role="menu"] { min-width:190px; }
@@ -45,6 +58,16 @@
   [aria-label="message-menu"] .MenuItem_x7Kq2:hover { background:var(--color-neutrals-n-20); }
   [aria-label="message-menu"] bdi { font-size:14px; }
   [aria-label="message-menu"] .ReactionsBar { display:flex; gap:6px; padding:8px 12px; border-bottom:1px solid var(--color-neutrals-n-20); }
+  /* Below 576px Bale's rail is a bar along the foot, hidden while a chat is open (its class .avZPMF, build of 2026-12-26). */
+  @media (max-width:575.98px) {
+    #root { flex-direction:column; min-width:0; }
+    [data-sentry-component="NavigationFC"] { border-top:1px solid var(--color-neutrals-n-30); border-right:0; direction:ltr; border-radius:10px 10px 0 0; }
+    .ItemsWrapper { flex-direction:row-reverse; justify-content:space-around; flex:1; margin-top:0; }
+    .NavItem { width:75px; flex-grow:1; padding-block:16px; border-radius:10px; }
+    .NavItem .ActiveTabSelector { display:none !important; }
+    #sidebar { width:100%; flex:1; min-height:0; border:0; overflow:hidden; } #sidebar > *, #perf-loaf-sidebar > * { min-width:0; }
+    html:not([data-mock-chat]) #main, html[data-mock-chat] #sidebar, html[data-mock-chat] [data-sentry-component="NavigationFC"] { display:none; }
+  }
   #main { flex:1; display:flex; flex-direction:column; order:2; min-width:0; }
   [aria-label="ChatAppBar"] { display:flex; align-items:center; gap:12px; padding:8px 16px; border-bottom:1px solid var(--color-neutrals-n-30); min-height:60px; }
   [aria-label="ChatAppBar"] img { width:44px; height:44px; border-radius:50%; }
@@ -69,8 +92,22 @@
   .message-item > [role="checkbox"]:not(:empty) { background:var(--color-primary-p-50); border-color:var(--color-primary-p-50); }
   .message-item.highlighted { background: rgba(0,184,148,.06); } /* Bale's own faint colour */
   .message-block { background:var(--color-neutrals-n-20); padding:8px 12px; border-radius:12px; max-width:70%; }
+  /* Bale's Document.Message.tsx styles (class names as in the build of 2026-12-20). */
+  .OlfEl_ .h7PFux{align-items:center;display:flex}
+  .OlfEl_ .vMR6Iw{cursor:pointer;border-radius:50%;flex-shrink:0;justify-content:center;align-items:center;width:44px;height:44px;margin-inline-end:8px;display:flex}
+  .OlfEl_ .BRRUif{min-width:140px;overflow:hidden}
+  .OlfEl_ .BRRUif .rCv9Za{color:var(--color-neutrals-n-500);white-space:nowrap;text-overflow:ellipsis;text-align:right;max-width:130px;margin:0;font-size:14px;line-height:22px;overflow:hidden}
+  @media screen and (min-width:768px){.OlfEl_ .BRRUif .rCv9Za{max-width:200px}}
+  .OlfEl_ .BRRUif .Vo61jG{margin:0;font-size:12px;line-height:12px;opacity:.7}
+  .MockDocTime{font-size:11px;opacity:.6;text-align:left;margin-top:4px;min-width:280px}
   .message-item.isOut { flex-direction:row; }
   .message-item.isOut .message-block { background:#dcf8ec; color:#091e42; margin-inline-start:auto; }
+  .message-block.bale-row { display:flex; align-items:flex-end; gap:8px; flex:1; max-width:none; background:none !important; padding:0; border-radius:0; }
+  .message-item.isOut .message-block.bale-row { flex-direction:row-reverse; margin:0; }
+  .BaleAv { width:40px; height:40px; border-radius:50%; background:#fd9644; flex:none; }
+  .BaleBubble_k3 { background:var(--color-neutrals-n-20); padding:8px 12px; border-radius:12px; max-width:min(70%, 420px); }
+  .message-item.isOut .BaleBubble_k3 { background:#dcf8ec; color:#091e42; }
+  .BaleSideOpts { width:32px; height:32px; border-radius:50%; background:var(--color-neutrals-n-20); display:flex; align-items:center; justify-content:center; flex:none; }
   [data-sentry-component="SelectedModeBarFC"] { padding:10px 16px; border-top:1px solid var(--color-neutrals-n-30); display:flex; gap:12px; align-items:center; }
   #composer { border-top:1px solid var(--color-neutrals-n-30); padding:10px 14px; }
   #main-message-input, #editable-message-text { min-height:22px; max-height:200px; overflow:auto; white-space:pre-wrap; padding:10px 12px; border-radius:10px; background:var(--color-neutrals-n-20); outline:none; }
@@ -89,6 +126,7 @@
 <link rel="stylesheet" href="/ext/src/features/search-keys/search-keys.css">
 <link rel="stylesheet" href="/ext/src/features/keys/keys.css">
 <link rel="stylesheet" href="/ext/src/features/copy-text/copy-text.css">
+<link rel="stylesheet" href="/ext/src/features/batch-save/batch.css">
 <link rel="stylesheet" href="/ext/src/features/privacy/privacy.css">
 <link rel="stylesheet" href="/ext/src/features/reminders/reminders.css">
 <link rel="stylesheet" href="/ext/src/features/tasks/tasks.css">
@@ -97,11 +135,17 @@
 <link rel="stylesheet" href="/ext/src/features/caption/caption.css">
 <link rel="stylesheet" href="/ext/src/features/audio-bar/audio-bar.css">
 <link rel="stylesheet" href="/ext/src/features/video-seek/video-seek.css">
+<link rel="stylesheet" href="/ext/src/features/video-load/video-load.css">
+<link rel="stylesheet" href="/ext/src/features/file-name/file-name.css">
 <link rel="stylesheet" href="/ext/src/features/undo/undo.css">
 <link rel="stylesheet" href="/ext/src/features/emoji-keys/emoji-keys.css">
 <link rel="stylesheet" href="/ext/src/features/date-jump/date-jump.css">
 <link rel="stylesheet" href="/ext/src/features/voice-text/voice-text.css">
 <link rel="stylesheet" href="/ext/src/features/update/update-notice.css">
+<link rel="stylesheet" href="/ext/src/features/list-tidy/list-tidy.css">
+<link rel="stylesheet" href="/ext/src/features/top-bar/top-bar.css">
+<link rel="stylesheet" href="/ext/src/features/forward/forward.css">
+<link rel="stylesheet" href="/ext/src/features/telegram/telegram.css">
 <!-- As on Bale: list-filter-main.js runs at document_start, before any page script; a chunk arrives before the runtime
      (React) and one after it (the chat list). -->
 <script src="/ext/src/features/list-filter/list-filter-main.js"></script>
@@ -111,9 +155,12 @@
 <div id="root" style="display:flex;flex:1">
   <div data-sentry-component="NavigationFC"><div class="ItemsWrapper"></div></div>
   <aside id="sidebar">
-    <div data-sidebar-search-bar="true"><input data-testid="top-bar-search-bar" id="search" placeholder="جستجوی کانال، گروه و پیام..."></div>
-    <div aria-label="dialog-tab-list" id="tabs"></div>
-    <div id="panel" data-virtuoso-scroller="true"></div>
+    <div data-sentry-component="AppBarFC" id="appbar"></div>
+    <div data-sidebar-search-bar="true" data-sentry-component="TopBarFC"><input data-testid="top-bar-search-bar" id="search" placeholder="جستجوی کانال، گروه و پیام..."></div>
+    <div id="perf-loaf-sidebar">
+      <div data-sentry-component="DialogTabsFC" id="tabsWrap"><div aria-label="dialog-tab-list" id="tabs"></div></div>
+      <div id="panel" data-virtuoso-scroller="true"></div>
+    </div>
   </aside>
   <main id="main"></main>
 </div>
@@ -244,7 +291,10 @@
       const el = document.createElement('div');
       el.setAttribute('data-testid', 'dialog-tab'); el.id = String(t.id);
       el.className = 'Tab' + (t.id === folderNow ? ' TabActive' : '');
-      el.textContent = t.name;
+      // Like MessagingGroupTab: the name, then the folder's unread count when it has one.
+      const name = document.createElement('span'); name.textContent = t.name; el.append(name);
+      const n = t.id === 0 ? 3 : t.id === 100 ? 1 : 0;
+      if (n) { const c = document.createElement('span'); c.className = 'TabCount'; c.textContent = String(n); el.append(c); }
       el.onclick = () => window.__mockFolder(t.id);
       return el;
     }));
@@ -284,12 +334,16 @@
     });
     users.set(1, { name: 'خودم' });
     settings['app.web.send_message_keys'] = window.__mockSendKeys || 'CtrlEnter';
-    const uid = location.pathname === '/chat' ? new URLSearchParams(location.search).get('uid') : null;
+    const uid = /^\/(chat|archive)$/.test(location.pathname) ? new URLSearchParams(location.search).get('uid') : null;
     const dialogsShort = new Map(Array.from(dialogs.values()).map((d) => [d.peer.id, { peer: d.peer, date: d.date }]));
     state = { dialogsStore: { shortDialogs: { dialogsShort }, fullDialogs: { dialogClicks: dialogClicksNow, dialogs, currentPeer: uid ? peerOf(uid) : null, hiddenDialogs: new Set(), pinnedDialogs: new Map([[0, new Set(pinned0)]]), currentCategory: { type: 'folder', id: folderNow } } }, users: { users }, groups: { groups }, settings: { settings }, folders: { folders: FOLDERS }, auth: { auth: { myId: 1008 } }, histories: { histories: window.__mockHistories || new Map() }, audioPlayer, speechTranscript: { transcripts: speechMap }, input: window.__mockInput || (window.__mockInput = { text: '', inputType: 'HTML', editMessage: undefined, keyboardType: 'Text' }) };
+    if (window.__mockStoryLoaded) state.story = window.__mockStory;
     storeListeners.forEach((l) => l());
   }
   window.__mockStateChanged = buildState;
+  // Bale's story slice (lazy "story" module, StorySlice): injected when that module loads (list-chunk.js 'mock-story').
+  window.__mockStory = { isStoryRowVisible: false, unseen: true, owners: [11, 12, 13] };
+  window.__mockStoryOpens = 0;
   // ?prio=1: like Bale with its "ActionsPriority" flag (index bundle store setup: middleware `M` hands every action to a
   // scheduler, R.g.schedule, which runs it later), an action is applied a frame after dispatch, and, as in redux, every
   // applied action notifies the subscribers. 0.4.42's search order looped there and froze the page.
@@ -300,16 +354,25 @@
   window.__mockEdit = (on) => { window.__mockInput = window.__mockInput || { text: '', inputType: 'HTML', editMessage: undefined, keyboardType: 'Text' }; window.__mockInput.editMessage = on ? { rid: 1 } : undefined; };
   // Bale's store changes many times a second (presence, typing, reads); in ?prio=1 a tick stands for that.
   if (PRIO) setInterval(() => store.dispatch({ type: 'Mock/tick', meta: { '@@priority': 2 } }), 50);
-  const store = { getState: () => { if (!state) buildState(); return state; }, subscribe(l) { storeListeners.push(l); return () => {}; }, dispatch(a) {
+  const store = window.__mockStore = { getState: () => { if (!state) buildState(); state.select = { selectedMessages: new Map(selList(selected).map((mc) => [`${mc.rid}-${mc.date}-${mc.senderUid}`, mc])), singleMode: false, type: undefined }; return state; }, subscribe(l) { storeListeners.push(l); return () => {}; }, dispatch(a) {
     // Bale's scheduler (index module 45416) runs High (meta['@@priority'] 2) at once, the rest from an idle callback.
     if (PRIO && !a.__now && !(a.meta && a.meta['@@priority'] === 2 && (!PRIO_ALL || a.type === 'Mock/tick'))) { setTimeout(() => store.dispatch({ ...a, __now: true }), 150); return a; }
     if (a.type === 'DialogsSlice/setDialogClicks') window.__mockSetClicks += 1;
+    if (a.type === 'StorySlice/setStoryRowVisible') {
+      if (a.payload) window.__mockStoryOpens += 1;
+      window.__mockStory = { ...window.__mockStory, isStoryRowVisible: !!a.payload };
+      if (state) state.story = window.__mockStory;
+      // SidebarDialogs: the list slides down by the row's 96px while it is open.
+      const pl = document.getElementById('perf-loaf-sidebar'); if (pl) pl.style.transform = a.payload ? 'translateY(96px)' : 'translateY(0px)';
+      storeListeners.forEach((l) => l());
+    }
     window.__mockActions.push(a.type);
     if (PRIO) setTimeout(() => storeListeners.forEach((l) => l()), 0);
     if (a.type === 'SpeechTranscript/setTranscriptText') { const e = speechMap.get(a.payload.id); if (e) { e.text = a.payload.text; e.loading = false; } else speechMap.set(a.payload.id, { text: a.payload.text, loading: false }); window.__mockDrawVoices(); }
     if (a.type === 'SpeechTranscript/setIsTranscriptMode') { const e = speechMap.get(a.payload.id); if (e) e.isTranscriptMode = a.payload.isTranscriptMode; window.__mockDrawVoices(); }
     if (a.type === 'Dialogs/MarkedDialogAsUnRead') { a.payload.peers.forEach((p) => marked.add(String(Number(p.id) + (Number(p.type) === 2 ? 4294967296 : 0)))); renderPanel(); }
     if (a.type === 'History/GoToDate') goToDate(a.payload.date);
+    if (a.type === 'History/GotoMessage') goToMessage(a.payload.date);
     if (a.type === 'Messages/ForwardMessage') {
       window.__mockForwarded = (window.__mockForwarded || []).concat([a.payload]);
       // Bale's forward epic: loads the groups first, then one send call per destination with new client-made rids.
@@ -323,7 +386,11 @@
         try { window.__mockRequire('mock-toast').P(text, { icon: function TickIcon() { return null; } }); } catch (e) { console.warn('mock toast', e); }
       }, 700);
     }
-    if (a.type === 'Users/Unblock') window.__mockUnblocked = (window.__mockUnblocked || []).concat([a.payload.id]);
+    if (a.type === 'Users/Unblock') {
+      window.__mockUnblocked = (window.__mockUnblocked || []).concat([a.payload.id]);
+      // Bale's unblock epic toasts `unblockedUserToast` («… از مسدودی خارج شد») through the same helper.
+      setTimeout(() => { try { window.__mockRequire('mock-toast').P('کاربر از مسدودی خارج شد'); } catch (e) { console.warn('mock toast', e); } }, 300);
+    }
     if (a.type === 'Groups/AddMembers') window.__mockAdded = (window.__mockAdded || []).concat([a.payload]);
     // The five actions undo also holds (MainRoutes epics): what the server would do, drawn on the page.
     if (a.type === 'Dialogs/Delete') { window.__mockLeft = (window.__mockLeft || []).concat([a.payload.id]); const uid = String(Number(a.payload.id) + (Number(a.payload.type) === 2 ? 4294967296 : 0)); document.querySelectorAll(`[data-uid="${uid}"]`).forEach((r) => { if (r.matches('[aria-label="dialog-item"]')) r.remove(); }); }
@@ -440,7 +507,9 @@
   }
   window.addEventListener('popstate', () => render());
   window.__mockRenders = 0;
-  window.__mockAudioOn = new URLSearchParams(location.search).get('audio') === '1';
+  window.__mockAudioOn = new URLSearchParams(location.search).has('audio');
+  // ?audio=over: the header keeps its height and the audio bar overflows it; ?audio=after: drawn after the header.
+  window.__mockAudioPlace = new URLSearchParams(location.search).get('audio');
   window.__mockAudio = (on) => { window.__mockAudioOn = !!on; render(); };
   // Bale's full-screen photo viewer: a fixed layer over the whole window (z-index 20, under our strip's 30).
   window.__mockViewer = (on) => {
@@ -501,7 +570,14 @@
     str(0, 'RIFF'); v.setUint32(4, 36 + n, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
     v.setUint32(24, rate, true); v.setUint32(28, rate, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); str(36, 'data'); v.setUint32(40, n, true);
     for (let i = 0; i < n; i++) v.setUint8(44 + i, 128 + Math.round(4 * Math.sin(i / 7)));
-    video.src = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+    // {slow:true}: the video streams from the server at 40 KB/s ({kbps} to change), as a video not yet downloaded comes in
+    // when its play button is pressed; the video element gets VideoPlayerFC's `media` props a few fibers up, with Bale's
+    // size badge numbers (22.32 MB, 47 s, which the real bytes do not match).
+    if (opt && opt.slow) {
+      video.src = `/mock/slow-video?kbps=${opt.kbps || 40}&n=${Date.now()}`;
+      const media = { rid: 9001, date: Date.now(), content: { documentMessage: { fileId: 9001, accessHash: '1', fileSize: 23404000, mimeType: 'video/mp4', ext: { documentExVideo: { duration: 47, w: 640, h: 360 } } } } };
+      video.__reactFiber$mock = { memoizedProps: { className: 'nativeVideo' }, return: { memoizedProps: { src: video.src }, return: { memoizedProps: { media, fileId: 9001, src: video.src } } } };
+    } else video.src = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
     wrap.querySelector('.MockVPlay').addEventListener('click', (e) => { e.stopPropagation(); if (video.paused) video.play().catch(() => {}); else video.pause(); });
     // react-range: mousedown on the track moves the thumb there and calls onChange (video.currentTime = value).
     track.addEventListener('mousedown', (e) => {
@@ -525,12 +601,19 @@
   // ---- chat view: header, messages (with Bale-like select mode) and compose box ----
   const main = document.getElementById('main');
   let selectMode = false, selected = new Set(), lastPicked = null, readTimer = null;
+  let selSeen = new Set(), selLast = new Set();
+  // Selected containers as Bale's selection keeps them: an album opened into its media (chunk 1587 module 61632 `D`).
+  function selList(set) {
+    return Array.from(document.querySelectorAll('.message-item')).filter((m) => set.has(Number(m.dataset.n))).map((m) => m.__mc)
+      .flatMap((mc) => (mc.message && mc.message.albumMessage ? mc.message.albumMessage.mediaList.map((a) => (a.randomId === mc.rid ? mc : { ...mc, rid: a.randomId, message: { documentMessage: a.media } })) : [mc]));
+  }
   function render() {
     window.__mockRenders++;
     clearTimeout(readTimer);
     buildState();
-    const uid = location.pathname === '/chat' ? new URLSearchParams(location.search).get('uid') : null;
+    const uid = /^\/(chat|archive)$/.test(location.pathname) ? new URLSearchParams(location.search).get('uid') : null;
     const chat = CHATS.find((c) => c.uid === uid);
+    document.documentElement.toggleAttribute('data-mock-chat', !!chat);
     selectMode = false; selected = new Set(); lastPicked = null;
     // Bale fills the header a moment after the URL changes.
     setTimeout(() => {
@@ -593,7 +676,10 @@
         pw.append(bw, mainG);
         const lp = document.createElement('div'); lp.className = 'cZkT55'; lp.style.cssText = 'width:100%;display:flex';
         lp.innerHTML = '<div class="MEo27U" style="background:var(--color-neutrals-n-50,#dfe1e6);border-radius:8px;width:100%;height:3px;position:relative"><div class="ykZ1gF" style="background:var(--color-primary-p-50);transform-origin:0;border-radius:8px;width:100%;height:3px;transition:transform .2s linear;position:absolute;left:0;transform:scaleX(0)"></div></div>';
-        ab.append(pw, lp); bar.append(ab);
+        ab.append(pw, lp);
+        if (window.__mockAudioPlace === 'after') { bar.style.flexWrap = ''; ab.style.flex = 'none'; main.append(ab); }
+        else bar.append(ab);
+        if (window.__mockAudioPlace === 'over') { bar.style.cssText += 'position:relative;height:61px;box-sizing:border-box;margin-bottom:44px'; ab.style.cssText += 'position:absolute;top:60px;left:0'; }
         const fib = (el, props, ret) => { const f = { memoizedProps: props, return: ret, stateNode: el }; if (el) el.__reactFiber$mock = f; return f; };
         const barF = { memoizedProps: { 'data-sentry-element': 'NewAudioBar', 'data-sentry-component': 'AudioBarFFWrapper' }, return: playerFiber };
         const abF = fib(ab, { className: 'MNyLRc' }, barF); barF.child = abF;
@@ -650,9 +736,14 @@
         // Files (Document.Message.tsx and the photo bubble): 56 a document already downloaded, 57 one not downloaded,
         // 58 a photo (its Blob in the files store, drawn from an object URL as Bale does).
         const FILES = { 56: { fileId: `f${chat.uid}-56`, name: 'گزارش ماهانه.txt', mimeType: 'text/plain', make: () => new Blob(['گزارش آزمایشی بله‌پچ\n'], { type: 'text/plain' }), have: true },
-          57: { fileId: `f${chat.uid}-57`, name: 'slides.pdf', mimeType: 'application/pdf', make: () => new Blob(['%PDF-1.4 mock'], { type: 'application/pdf' }), have: false },
+          57: { fileId: `f${chat.uid}-57`, name: 'نسخه نهایی قرارداد همکاری سالانه.pdf', mimeType: 'application/pdf', make: () => new Blob(['%PDF-1.4 mock'], { type: 'application/pdf' }), have: false },
           58: { fileId: `f${chat.uid}-58`, name: '', mimeType: 'image/png', photo: true, have: true },
-          59: { fileId: `f${chat.uid}-59`, name: '', mimeType: 'audio/ogg', voice: true, have: true, make: () => new Blob([window.__mockVoiceBytes || new Uint8Array(0)], { type: 'audio/ogg' }) } };
+          59: { fileId: `f${chat.uid}-59`, name: '', mimeType: 'audio/ogg', voice: true, have: true, make: () => new Blob([window.__mockVoiceBytes || new Uint8Array(0)], { type: 'audio/ogg' }) },
+          // 55: a forwarded photo: Bale keeps a forward's content in quotedMessage.quotedMessageContent and leaves
+          // message.emptyMessage (module 37574 `I4`).
+          55: { fileId: `f${chat.uid}-55`, name: '', mimeType: 'image/png', photo: true, have: false, fwd: true },
+          // 60: a second voice, not downloaded yet (batch-save/ gets it through Files/Download).
+          60: { fileId: `f${chat.uid}-60`, name: '', mimeType: 'audio/ogg', voice: true, have: false, make: () => new Blob([window.__mockVoiceBytes || new Uint8Array(0)], { type: 'audio/ogg' }) } };
         const fd = FILES[i];
         if (fd) {
           if (fd.photo) {
@@ -664,9 +755,9 @@
           window.__mockFileSources = window.__mockFileSources || {}; window.__mockFileSources[fd.fileId] = fd.make;
           const blob = fd.make();
           if (fd.have) filesMapM.set(fd.fileId, { isLoading: false, file: blob });
-          if (fd.voice && !window.__mockVoiceBytes) { filesMapM.delete(fd.fileId); fetch('/mock/fixtures/voice-fa.ogg').then((r) => r.arrayBuffer()).then((b) => { window.__mockVoiceBytes = new Uint8Array(b); filesMapM.set(fd.fileId, { isLoading: false, file: fd.make() }); }); }
+          if (fd.voice && fd.have && !window.__mockVoiceBytes) { filesMapM.delete(fd.fileId); fetch('/mock/fixtures/voice-fa.ogg').then((r) => r.arrayBuffer()).then((b) => { window.__mockVoiceBytes = new Uint8Array(b); filesMapM.set(fd.fileId, { isLoading: false, file: fd.make() }); }); }
           const doc = { fileId: fd.fileId, accessHash: '77', fileSize: blob.size, name: fd.name, mimeType: fd.mimeType, ext: fd.photo ? { documentExPhoto: { w: 240, h: 160 } } : fd.voice ? { documentExVoice: { duration: 12 } } : {}, caption: { text: '' } };
-          mc.message = { documentMessage: doc };
+          if (fd.fwd) { mc.message = { emptyMessage: {} }; mc.quotedMessage = { quotedMessageContent: { documentMessage: doc } }; } else mc.message = { documentMessage: doc };
           const block = m.querySelector('.message-block');
           if (fd.voice) {
             // NewVoiceMessage.tsx: div.wrapper[data-prevent-context-menu-mobile] > [SpeechTranscriptFC (Bale's server
@@ -686,13 +777,46 @@
             block.innerHTML = '<div class="MockPhoto" style="position:relative"><img alt="" style="width:240px;height:160px;display:block;border-radius:8px"><div class="MockPhotoLayer" style="position:absolute;inset:0;border-radius:8px;background:linear-gradient(transparent 70%,rgba(0,0,0,.25))"></div></div>';
             block.querySelector('img').src = URL.createObjectURL(blob);
           } else {
-            block.innerHTML = `<div class="MockDocBubble" data-sentry-component="BaseBubbleFC" data-sentry-source-file="BaseBubble.tsx"><a style="display:flex;gap:8px;align-items:center;cursor:pointer"><div style="width:40px;height:40px;border-radius:50%;background:#00b894;color:#fff;display:flex;align-items:center;justify-content:center">${fd.have ? '📄' : '⬇'}</div><div><p dir="auto" style="margin:0"></p><p style="margin:0;font-size:12px;opacity:.7">${blob.size} B</p></div></a></div>`;
+            // Document.Message.tsx (Chat chunk, build of 2026-12-20): a.content[data-prevent-context-menu-mobile]
+            // (inline direction) > [div.circle[data-prevent-context-menu-mobile], div.file_info > [p.file_name[dir=auto],
+            // p.file_size]]; the name is capped at 130px (200px from 768px) whatever the bubble's width (CSS above).
+            block.innerHTML = `<div class="MockDocBubble OlfEl_" data-sentry-component="BaseBubbleFC" data-sentry-source-file="BaseBubble.tsx"><a class="h7PFux" data-prevent-context-menu-mobile="true" style="direction:rtl;cursor:pointer"><div class="vMR6Iw" data-prevent-context-menu-mobile="true" style="background:#00b894;color:#fff">${fd.have ? '📄' : '⬇'}</div><div class="BRRUif"><p dir="auto" class="rCv9Za"></p><p class="Vo61jG" style="direction:rtl">${blob.size} B</p></div></a><div class="MockDocTime">۱۲:۲۵</div></div>`;
             block.querySelector('p').textContent = fd.name;
           }
+        }
+        // 54: four photos held as ONE album message (albumMessage.mediaList [{randomId, media, date}]), its own rid being
+        // the last media's randomId. Selecting it gives what Bale's `SL` (chunk 1587 module 61632 `D`) gives: each media
+        // becomes the history message with that rid (here the album message itself, which has no documentMessage) or a
+        // copy of the album message with `message: {documentMessage: media}` (see the select bar's getter).
+        if (i === 54) {
+          const mk = (k) => { const cv = document.createElement('canvas'); cv.width = 120; cv.height = 80; const g2 = cv.getContext('2d'); g2.fillStyle = ['#fab1a0', '#81ecec', '#a29bfe', '#ffeaa7'][k]; g2.fillRect(0, 0, 120, 80); g2.fillStyle = '#2d3436'; g2.font = 'bold 22px Tahoma'; g2.fillText(String(k + 1), 52, 48); const bin = atob(cv.toDataURL('image/png').split(',')[1]); const u8 = new Uint8Array(bin.length); for (let q = 0; q < bin.length; q++) u8[q] = bin.charCodeAt(q); return new Blob([u8], { type: 'image/png' }); };
+          const mediaList = [0, 1, 2, 3].map((k) => {
+            const id = `f${chat.uid}-54-${k}`; const b = mk(k);
+            window.__mockFileSources = window.__mockFileSources || {}; window.__mockFileSources[id] = () => mk(k);
+            filesMapM.set(id, { isLoading: false, file: b });
+            return { randomId: k === 3 ? 54 : 5400 + k, date: mc.date - 3 + k, media: { fileId: id, accessHash: '77', fileSize: b.size, name: '', mimeType: 'image/png', ext: { documentExPhoto: { w: 120, h: 80 } }, caption: { text: '' } } };
+          });
+          mc.message = { albumMessage: { mediaList } };
+          m.querySelector('.message-block').innerHTML = '<div class="MockAlbum" style="display:grid;grid-template-columns:repeat(2,60px);gap:2px">' + '<div style="height:40px;background:#dfe6e9"></div>'.repeat(4) + '</div>';
+        }
+        // ?rows=bale: rows as Bale draws them (Chat chunk, the message item): .message-block is the whole row, a flex of
+        // [div[data-message-avatar] (incoming, in groups and channels), the bubble (BaseBubble: a div with a hashed class
+        // and no marker), MessageSideOptions beside a channel post], not the bubble itself.
+        if (!fd && new URLSearchParams(location.search).get('rows') === 'bale') {
+          const block = m.querySelector('.message-block');
+          const isGroup = Number(chat.uid) >= 4294967296, isChannel = /کانال/.test(chat.name);
+          block.className = 'message-block bale-row';
+          block.innerHTML = (isGroup && !isOut ? '<div data-message-avatar="" class="BaleAv"></div>' : '') + `<div class="BaleBubble_k3">${i % 5 === 1 ? 'اونجوری خیلی گرون‌تر میفته. مثلا ۱۰۰ برابر گرون‌تر' : `پیام شمارهٔ ${i} در ${chat.name}`}</div>` + (isChannel ? '<div class="BaleSideOpts">↗</div>' : '');
         }
         m.querySelector('[role=checkbox]').addEventListener('click', (e) => { e.stopPropagation(); pick(i, e.shiftKey); });
         m.addEventListener('click', () => { if (selectMode) pick(i, false); });
         msgs.append(m);
+      }
+      if (chat.uid === '4294968299') {
+        const ad = document.createElement('div');
+        ad.setAttribute('data-sentry-component', 'createSponsoredMessageItem'); ad.setAttribute('data-sentry-source-file', 'MessagesList.utils.tsx');
+        ad.innerHTML = '<div class="message-item MockSponsored" data-sid="ad-1"><div class="message-block" data-sentry-component="SponsoredMessageFC">پیام تبلیغی نمونه <small style="opacity:.6">تبلیغ</small></div></div>';
+        msgs.append(ad);
       }
       msgs.scrollTop = msgs.scrollHeight;
       // Bale's floating date: always in the DOM once a message was seen, visible (class jmuYGd) for 2 s after a scroll.
@@ -764,22 +888,43 @@
     const shown = all.filter((m) => !m.hidden);
     return { messages: shown.map((m) => ({ date: Number(m.dataset.date), rid: String(m.dataset.n) })), loaded: { start: shown.length === all.length, end: true } };
   } };
+  // Like Bale's goToDate epic (MainRoutes): loadHistory(peer, date, BACKWARD) and then goToMessage of the FIRST message
+  // of that answer, i.e. the oldest of the batch before the date, which is usually not the message wanted (and here
+  // often a server-only message that is never drawn). __mockDateJumps counts them.
   function goToDate(date) {
-    const msgs = document.getElementById('msgs'); if (!msgs) return;
-    msgs.querySelectorAll('.message-item[hidden], [data-mock-divider][hidden]').forEach((m) => { m.hidden = false; });
-    // Like Bale's epic: the first message at or after `date` (a calendar day's midnight), else the newest one before it.
-    const all = Array.from(msgs.querySelectorAll('.message-item[data-date]'));
-    const m = msgs.querySelector(`.message-item[data-date="${date}"]`) || all.find((x) => Number(x.dataset.date) >= Number(date)) || all[all.length - 1];
     window.__mockDateJumps = (window.__mockDateJumps || 0) + 1;
-    if (m) setTimeout(() => m.scrollIntoView({ block: 'start' }), 50);
+    const uid = new URLSearchParams(location.search).get('uid'); if (!uid) return;
+    webSdk.core.messaging.loadHistory(peerOf(uid), Number(date), 2, 40).subscribe({ next: (list) => { if (list && list[0]) goToMessage(list[0].date); } });
+  }
+  // History/GotoMessage: Bale loads the history around the message and shows it highlighted. Here the hidden (not yet
+  // loaded) messages within 8 of it are shown and it is scrolled to the middle. __mockGotoMessages lists the dates.
+  function goToMessage(date) {
+    window.__mockGotoMessages = (window.__mockGotoMessages || []).concat([Number(date)]);
+    const msgs = document.getElementById('msgs'); if (!msgs) return;
+    const all = Array.from(msgs.querySelectorAll('.message-item[data-date]'));
+    const i = all.findIndex((m) => Number(m.dataset.date) === Number(date));
+    if (i < 0) return;
+    all.slice(Math.max(0, i - 8), i + 9).forEach((m) => { m.hidden = false; });
+    setTimeout(() => all[i].scrollIntoView({ block: 'center' }), 50);
   }
   // Bale-like message menu on right-click, as on the real page (2026-11-14): div[aria-label=message-menu] >
   // div[role=menu] OuterMenu > div[role=menu] MenuWrapper > div.MainItems > div.MenuItem_<hash> > [svg, div.MenuContent > bdi],
   // with no data-sentry marker on the items, and a reactions bar (emoji only) above. Like Bale, right after rendering the MenuWrapper gets a fixed height
   // (main items + 8px) with the overflow hidden.
-  function closeMenu() { const m = document.querySelector('[aria-label="message-menu"]'); if (m) m.remove(); }
+  // Since the build of 2026-12 the menu is drawn by NewContextMenuManager (MessageMenu.tsx: data-sentry-element
+  // "NewContextMenuManager"), not by the ContextMenuProvider Bale's Esc handler checks: while it is open it has its own
+  // window keydown listener in the CAPTURE phase that closes it on Escape and calls stopPropagation. A real Esc then
+  // never reaches the window's bubble listener (handleEscShortcut, below); an Escape dispatched on window itself runs
+  // both (stopPropagation does not stop other listeners of the same target) and also closes the chat.
+  let menuEsc = null;
+  function closeMenu() {
+    const m = document.querySelector('[aria-label="message-menu"]'); if (m) m.remove();
+    if (menuEsc) { window.removeEventListener('keydown', menuEsc, true); menuEsc = null; }
+  }
   document.addEventListener('contextmenu', (e) => {
     const item = e.target.closest('.message-item'); if (!item) return;
+    // As Bale's MessageInteractionsLayer.tsx: no menu at all while select mode is on (`__mockSelMenuBlocked`).
+    if (document.querySelector('[data-sentry-component="SelectedModeBarFC"]')) { e.preventDefault(); window.__mockSelMenuBlocked = (window.__mockSelMenuBlocked || 0) + 1; return; }
     e.preventDefault(); closeMenu();
     const menu = document.createElement('div'); menu.setAttribute('aria-label', 'message-menu');
     menu.style.left = e.clientX + 'px'; menu.style.top = e.clientY + 'px';
@@ -798,6 +943,8 @@
     });
     wrap.append(ul); outer.append(wrap); menu.append(outer); document.body.append(menu);
     wrap.style.height = ul.offsetHeight + 8 + 'px'; // Bale's useEffect, right after the menu renders
+    menuEsc = (ev) => { if (ev.key === 'Escape') { closeMenu(); ev.stopPropagation(); } };
+    window.addEventListener('keydown', menuEsc, true);
   });
   document.addEventListener('click', (e) => { if (!e.target.closest('[aria-label="message-menu"]')) closeMenu(); }, true);
   // DeleteMessage.modal.tsx (ModalManager chunk): «حذف برای هر دو» ticked by default; «حذف» dispatches
@@ -838,16 +985,16 @@
     document.body.append(box);
   };
   if (new URLSearchParams(location.search).get('acts')) setTimeout(window.__mockActs, 300);
-  // Like Bale's MainRoutes handleEscShortcut (a window keydown listener): an open context menu is closed and nothing
-  // else; otherwise Esc closes the open chat (navigate to /chat, replace). __mockEscCloses counts chats closed this way.
+  // Like Bale's MainRoutes handleEscShortcut (a window keydown listener): an open ContextMenuProvider menu is closed
+  // and nothing else (the message menu is no longer one, see closeMenu above); otherwise Esc closes the open chat
+  // (navigate to /chat, replace). __mockEscCloses counts chats closed this way.
   window.__mockEscCloses = 0;
   window.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    if (document.querySelector('[aria-label="message-menu"]')) { closeMenu(); return; }
     if (!new URLSearchParams(location.search).get('uid') || document.querySelector('.MockDialogMenu')) window.__mockEscSearch = (window.__mockEscSearch || 0) + 1; // Bale: Esc opens the search page
-    if (location.pathname === '/chat' && new URLSearchParams(location.search).get('uid')) {
+    if (/^\/(chat|archive)$/.test(location.pathname) && new URLSearchParams(location.search).get('uid')) {
       window.__mockEscCloses += 1;
-      history.replaceState(history.state, '', '/chat');
+      history.replaceState(history.state, '', location.pathname); // Bale: navigate(`/${routeName}`)
       render();
     }
   });
@@ -885,11 +1032,12 @@
     if (window.__mockFwKeys) document.removeEventListener('keydown', window.__mockFwKeys);
     const chosen = [];
     let searching = false;
+    let hideSender = false; // NewForward.modal.tsx's own useState, shown and changed by ForwardOptionsMenu (chips row)
     const w = document.createElement('div'); w.className = 'MockForward'; w.setAttribute('role', 'dialog');
     Object.assign(w.style, { position: 'fixed', top: '6vh', left: '50%', transform: 'translateX(-50%)', width: '360px', background: 'var(--color-neutrals-n-00, #fff)', border: '1px solid #ccd', borderRadius: '12px', zIndex: 40, padding: '10px', boxShadow: '0 10px 30px rgba(0,0,0,.25)' });
     w.innerHTML = '<div class="Head">بازارسال به... <button class="X">×</button></div><div class="Body"><div class="SearchBox"><input placeholder="جستجو" style="width:100%;box-sizing:border-box;padding:6px"></div>'
       + '<div class="Tabs" style="overflow:hidden;position:relative;height:300px"><div class="Track" style="display:flex;height:100%"><div class="Pane" data-folder="0" style="flex:0 0 100%;overflow-y:auto"></div><div class="Pane" data-folder="2" style="flex:0 0 100%;overflow-y:auto"></div></div></div>'
-      + '<div class="Results" style="height:300px;overflow-y:auto;display:none"></div><div class="Chips" style="font-size:12px;min-height:16px"></div>'
+      + '<div class="Results" style="height:300px;overflow-y:auto;display:none"></div><div class="ChipsRow" style="display:flex;gap:6px;align-items:center"><div class="FwOpts" data-sentry-component="ForwardOptionsMenu" data-sentry-source-file="ForwardOptionsMenu.tsx" style="display:none"><button class="FwOptsBtn" aria-label="forward-options-menu" style="font-size:11px">⋯</button></div><div class="Chips" style="font-size:12px;min-height:16px"></div></div>'
       + '<div class="Foot" style="display:none;gap:6px;align-items:center"><textarea id="forward-caption-input" rows="1" placeholder="توضیح" style="flex:1"></textarea><button class="Send" aria-label="send-button-forward-messages">ارسال</button></div></div>';
     const input = w.querySelector('.SearchBox input');
     const panes = Array.from(w.querySelectorAll('.Pane'));
@@ -919,7 +1067,8 @@
       if (searching && !window.__mockForwardNarrow) drawVirtual(results, matches(input.value), resultRow);
       const sh = document.querySelector('.MockFwSheet');
       if (sh) drawVirtual(sh.querySelector('.Results'), matches(sh.querySelector('input').value), resultRow);
-      w.querySelector('.Chips').textContent = chosen.join('، ');
+      w.querySelector('.Chips').textContent = chosen.join('، ') + (chosen.length && hideSender ? ' (بی‌نام فرستنده)' : '');
+      w.querySelector('.FwOpts').style.display = chosen.length ? '' : 'none';
       foot.style.display = chosen.length && !searching ? 'flex' : 'none';
     }
     function changed() { paint(); setTimeout(() => { if (foot.style.display !== 'none') caption.focus(); }, 0); }
@@ -951,13 +1100,16 @@
     panes.concat([results]).forEach((p) => p.addEventListener('scroll', paint));
     const timer = setInterval(() => { if (!w.isConnected) { clearInterval(timer); return; } paint(); }, 200);
     function send() {
-      window.__mockForwardSends = (window.__mockForwardSends || []).concat([{ to: chosen.slice(), caption: caption.value }]);
+      window.__mockForwardSends = (window.__mockForwardSends || []).concat([{ to: chosen.slice(), caption: caption.value, hideSender }]);
       // Like ForwardModalFooter: dispatch on.forwardMessages with the chosen chats (read at call time from the module).
       const on = window.__mockRequire && window.__mockRequire('mock-msg-actions').on;
-      if (on) store.dispatch(on.forwardMessages({ destPeer: chosen.map((n) => { const c = CHATS.find((x) => x.name === n); return c ? peerOf(c.uid) : { id: 9999, type: 1 }; }), messages: [{ rid: 'r1', date: 1 }], fromPeer: { id: 1, type: 1 }, caption: caption.value || undefined }));
+      if (on) store.dispatch(on.forwardMessages({ destPeer: chosen.map((n) => { const c = CHATS.find((x) => x.name === n); return c ? peerOf(c.uid) : { id: 9999, type: 1 }; }), messages: [{ rid: 'r1', date: 1 }], fromPeer: { id: 1, type: 1 }, caption: caption.value || undefined, hideSender }));
       close();
     }
     foot.querySelector('.Send').onclick = send;
+    const opts = w.querySelector('.FwOpts');
+    opts.__reactFiber$mock = { memoizedProps: {}, return: { memoizedProps: { get hideSender() { return hideSender; }, onChangehideSender: (v) => { hideSender = !!v; window.__mockHideSenderSets = (window.__mockHideSenderSets || []).concat([hideSender]); paint(); }, hasMultipleSenders: false } } };
+    opts.querySelector('button').onclick = () => { hideSender = !hideSender; paint(); };
     window.__mockFwKeys = (e) => {
       const key = window.__mockSendKeys || 'CtrlEnter';
       const hit = e.key === 'Enter' && ((key === 'CtrlEnter' && e.ctrlKey) || (key === 'ShiftEnter' && e.shiftKey) || (key === 'Enter' && !e.ctrlKey && !e.shiftKey));
@@ -995,14 +1147,17 @@
       m.classList.toggle('highlighted', on);
       m.querySelector('[role=checkbox]').innerHTML = on ? '<svg width="11" height="11" viewBox="0 0 11 11"><path d="M2 6l2.5 2.5L9 3" stroke="#fff" fill="none" stroke-width="1.6"/></svg>' : '';
     });
+    selSeen = selLast; selLast = new Set(selected);
     let bar = document.querySelector('[data-sentry-component="SelectedModeBarFC"]');
     if (selectMode && !bar) {
       bar = document.createElement('div'); bar.setAttribute('data-sentry-component', 'SelectedModeBarFC');
       bar.innerHTML = '<span data-sentry-component="SelectedMessageCount"></span><button>لغو</button><button class="MockFwBtn">بازارسال</button>';
       bar.querySelector('button').onclick = () => setSelectMode(false);
       bar.querySelector('.MockFwBtn').onclick = () => openForward();
-      bar.__reactFiber$mock = { memoizedProps: {}, return: { memoizedProps: { get selectedMessages() { return Array.from(document.querySelectorAll('.message-item')).filter((m) => selected.has(Number(m.dataset.n))).map((m) => m.__mc); }, myId: 1, exPeerType: 1 }, return: providerFiber } };
-      main.insertBefore(bar, document.getElementById('composer'));
+      // Like Bale's real page: the fiber a DOM node keeps may be the copy of the render before, so the bar's props read
+      // one change behind (`selSeen`); Bale's select slice (`state.select`, below) always has the current selection.
+      bar.__reactFiber$mock = { memoizedProps: {}, return: { memoizedProps: { get selectedMessages() { return selList(window.__mockFreshBar ? selected : selSeen); }, myId: 1, exPeerType: 1 }, return: providerFiber } };
+      { const c = document.getElementById('composer'); let at = c; while (at && at.parentElement !== main) at = at.parentElement; main.insertBefore(bar, at || null); } // the composer sits in #chat_footer
     }
     if (!selectMode && bar) bar.remove();
     if (bar && selectMode) bar.firstChild.textContent = selected.size.toLocaleString('fa-IR') + ' پیام انتخاب شده';
@@ -1033,7 +1188,12 @@
   window.__mockDrawRows = (el, dialogs) => {
     const uidOf = (p) => String(Number(p.id) + (Number(p.type) === 2 ? 4294967296 : 0));
     window.__mockDrawnDialogs = dialogs.length;
-    el.replaceChildren(...dialogs.map((d) => CHATS.find((c) => c.uid === uidOf(d.peer))).filter(Boolean).map((c) => buildRow(c, false)));
+    window.__mockDrawnAds = dialogs.filter((d) => d && d.ad).length;
+    el.replaceChildren(...dialogs.map((d) => {
+      if (d && d.ad) { const a = document.createElement('div'); a.className = 'item MockDialogAd'; a.setAttribute('data-sentry-component', 'DialogAd'); a.textContent = 'افتتاح شعبه (تبلیغ نمونه)'; return a; }
+      const c = d && d.peer && CHATS.find((x) => x.uid === uidOf(d.peer));
+      return c ? buildRow(c, false) : null;
+    }).filter(Boolean));
   };
   function renderPanel() {
     buildState();
@@ -1042,7 +1202,10 @@
     if (!searching && window.__mockReact) {
       // The list drawn by React through Bale's chunk loading (list-chunk.js), so the extension's hook sees it.
       if (window.__mockReact.host.parentNode !== panel) { panel.innerHTML = ''; panel.append(window.__mockReact.host); }
-      window.__mockReact.render(CHATS.filter((c) => inFolder(c.uid)).map((c) => ({ peer: peerOf(c.uid) })), folderNow);
+      // Like Bale's list data (ScrollableDialogs): an ad item {ad, placement} among the chats of the «all» folder.
+      const ds = CHATS.filter((c) => inFolder(c.uid)).map((c) => ({ peer: peerOf(c.uid) }));
+      if (folderNow === 0 && window.__mockAds !== false) ds.splice(2, 0, { ad: { id: 'ad-1' }, placement: 2 });
+      window.__mockReact.render(ds, folderNow, { shouldShowArchiveDialog: folderNow === 0 && archivedUids().size > 0, hasAdLoaded: window.__mockAds !== false, isDialogsLoaded: true, folderId: folderNow });
       return;
     }
     panel.innerHTML = '';
@@ -1272,6 +1435,7 @@
       if (demo === 'switcher') document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'q', code: 'KeyQ', ctrlKey: true, bubbles: true }));
       if (demo === 'caption') window.__mockCaptionPhone();
       if (demo === 'video') window.__mockVideo(true);
+      if (demo === 'videoload') window.__mockVideo(true, { slow: true, block: false });
       if (demo === 'select') { setSelectMode(true); [52, 53, 54, 56, 57].forEach((n) => selected.add(n)); paintSel(); }
     }, 400));
   }
@@ -1301,16 +1465,24 @@
 <script src="/ext/src/features/chat-pin/chat-main.js"></script>
 <script src="/ext/src/features/caption/caption-main.js"></script>
 <script src="/ext/src/features/audio-bar/audio-main.js"></script>
+<script src="/ext/src/features/video-load/video-load-main.js"></script>
 <script src="/ext/src/features/file-drag/file-drag-main.js"></script>
 <script src="/ext/src/features/voice-text/voice-main.js"></script>
+<script src="/ext/src/features/batch-save/zip.js"></script>
+<script src="/ext/src/features/batch-save/ogg-opus.js"></script>
+<script src="/ext/src/features/batch-save/batch-main.js"></script>
 <script src="/ext/src/features/search-order/search-order-main.js"></script>
 <script src="/ext/src/features/undo/undo-main.js"></script>
 <script src="/ext/src/features/list-guard/list-guard-main.js"></script>
 <script src="/ext/src/features/emoji-keys/emoji-main.js"></script>
+<script src="/ext/src/features/forward/forward-anon-main.js"></script>
+<script src="/ext/src/features/telegram/telegram-main.js"></script>
 <script src="/mock/emoji-mock.js"></script>
 <script src="/ext/src/features/search-order/search-order.js"></script>
 <script src="/ext/src/features/unread-filter/unread-filter.js"></script>
 <script src="/ext/src/features/work-mode/work-mode.js"></script>
+<script src="/ext/src/features/list-tidy/list-tidy.js"></script>
+<script src="/ext/src/features/top-bar/top-bar.js"></script>
 <script src="/ext/src/features/snippets/snippets.js"></script>
 <script src="/ext/src/features/favorites/favorites.js"></script>
 <script src="/ext/src/features/notes/notes.js"></script>
@@ -1318,10 +1490,13 @@
 <script src="/ext/src/features/chat-start/chat-start.js"></script>
 <script src="/ext/src/features/forward/forward-focus.js"></script>
 <script src="/ext/src/features/forward/forward-keys.js"></script>
+<script src="/ext/src/features/forward/forward-anon.js"></script>
 <script src="/ext/src/features/saved/saved.js"></script>
 <script src="/ext/src/features/chat-colors/chat-colors.js"></script>
 <script src="/ext/src/features/copy-text/format.js"></script>
 <script src="/ext/src/features/copy-text/copy-text.js"></script>
+<script src="/ext/src/features/batch-save/names.js"></script>
+<script src="/ext/src/features/batch-save/batch.js"></script>
 <script src="/ext/src/features/copy-name/copy-name.js"></script>
 <script src="/ext/src/features/privacy/privacy.js"></script>
 <script src="/ext/src/features/reminders/when.js"></script>
@@ -1330,6 +1505,8 @@
 <script src="/ext/src/features/tasks/tasks.js"></script>
 <script src="/ext/src/features/full-date/fulldate.js"></script>
 <script src="/ext/src/features/full-date/full-date.js"></script>
+<script src="/ext/src/features/telegram/telegram.js"></script>
+<script src="/mock/tg-mock.js"></script>
 <script src="/ext/src/features/keys/menu-keys.js"></script>
 <script src="/ext/src/features/keys/palette.js"></script>
 <script src="/ext/src/features/list-keys/list-keys.js"></script>
@@ -1339,10 +1516,11 @@
 <script src="/ext/src/features/keys/win-keys.js"></script>
 <script src="/ext/src/features/audio-bar/audio-bar.js"></script>
 <script src="/ext/src/features/video-seek/video-seek.js"></script>
+<script src="/ext/src/features/video-load/video-load.js"></script>
+<script src="/ext/src/features/file-name/file-name.js"></script>
 <script src="/ext/src/features/file-drag/file-drag.js"></script>
 <script src="/ext/src/features/voice-text/voice-text.js"></script>
 <script src="/ext/src/features/undo/undo.js"></script>
-<script src="/ext/src/features/undo/toast-lift.js"></script>
 <script src="/ext/src/features/attach/attach.js"></script>
 <script src="/ext/src/features/emoji-keys/emoji-keys.js"></script>
 <script src="/ext/src/features/date-jump/month.js"></script>

@@ -15,6 +15,20 @@ http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');
   // A file address as Bale's getFileUrl gives one (here: a few bytes for any id).
   if (url.pathname.startsWith('/mock/file/')) { res.writeHead(200, { 'Content-Type': 'application/octet-stream' }); return res.end('BalePatch mock file ' + url.pathname.slice(11) + '\n'); }
+  // A video streamed slowly, as a file not yet in the browser comes in: a 60 s quiet WAV tone (8 kHz, 8 bit, ~480 KB)
+  // sent at `kbps` KB/s (default 40, i.e. about 12 s for the whole file), no ranges.
+  if (url.pathname === '/mock/slow-video') {
+    const rate = 8000, n = rate * 60, buf = Buffer.alloc(44 + n);
+    buf.write('RIFF', 0); buf.writeUInt32LE(36 + n, 4); buf.write('WAVEfmt ', 8); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(1, 22);
+    buf.writeUInt32LE(rate, 24); buf.writeUInt32LE(rate, 28); buf.writeUInt16LE(1, 32); buf.writeUInt16LE(8, 34); buf.write('data', 36); buf.writeUInt32LE(n, 40);
+    for (let i = 0; i < n; i++) buf[44 + i] = 128 + Math.round(4 * Math.sin(i / 7));
+    const slice = Math.max(1, Math.round((Number(url.searchParams.get('kbps')) || 40) * 1024 / 10));
+    res.writeHead(200, { 'Content-Type': 'audio/wav', 'Content-Length': buf.length, 'Accept-Ranges': 'none', 'Cache-Control': 'no-store' });
+    let at = 0;
+    const t = setInterval(() => { if (at >= buf.length) { clearInterval(t); res.end(); return; } res.write(buf.subarray(at, at + slice)); at += slice; }, 100);
+    req.on('close', () => clearInterval(t));
+    return;
+  }
   if (req.method === 'POST' && url.pathname.startsWith('/mock/native/')) {
     const exe = process.env.BP_MOCK_NATIVE === '1' && NATIVE[decodeURIComponent(url.pathname.slice(13))];
     if (!exe) { res.writeHead(404); return res.end('no host'); }

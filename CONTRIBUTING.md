@@ -31,6 +31,10 @@ Thanks for helping. A few rules keep the extension safe for the people who use i
 4. Add counters to the diagnostics (`balepatch:features-diag` in `src/core/menu.js`) and a row to `tools/check-anchors.js`, so a problem on the real page can be found without anyone sharing their chats.
 5. Describe the feature in the About window (`src/features/about/about.js`) and in `README.md`.
 
+## Versions and releases
+
+The `version` in `manifest.json` is the only version number. Raise the middle number (0.6.0 → 0.7.0) for new features or changed behaviour, the last (0.6.0 → 0.6.1) for fixes and small additions. Builds handed out for testing between releases carry a fourth number (0.6.0.1, 0.6.0.2, …), raised with each build, so every report names exactly what ran. The coming release's section in `CHANGELOG.md` is headed `## <x.y.z> — هنوز منتشر نشده` until it is published. To publish: set the three-part version, put the date in that heading, commit and push, then `python tools/release.py`, which refuses a four-part version or an unreleased heading (`--build` alone builds the ZIP of a test version too).
+
 ## Style
 
 Plain JavaScript, no build step, no dependencies. Two-space indentation. Text shown to users is Persian; code, comments and anything printed to a terminal are English.

@@ -1,40 +1,53 @@
-/* «بازگردانی»: normally Bale's own toast is used (undo-main.js). This is the fallback when Bale's toast helper is not
-   found: one quiet line like Bale's snackbar (owner, 2026-12-03: «باید خیلی مینیمالیستی باشه»). */
-.bp-undo-stack {
-  position: fixed; z-index: 2147482990; left: 50%; bottom: 20px; transform: translateX(-50%);
-  display: flex; flex-direction: column-reverse; align-items: center; gap: 6px;
-  width: max-content; max-width: min(460px, calc(100vw - 24px)); pointer-events: none;
+/* «بازگردانی»: the bar of undo.js, drawn like Telegram's UndoView (Android, UndoView.java + ThemeColors.java):
+   48px high, corners of 10px, undo_background #272f38 at 92% (0xea), undo_infoColor white, undo_cancelColor #85caff,
+   text 15px regular, «بازگردانی» 14px bold with the undo arrow, the countdown ring 18px with a 2px round stroke and the
+   seconds inside in 12px bold. The slot clips the bar at the top of the message box, so it slides up from behind it
+   (180 ms, decelerating) and back down (250 ms). */
+.bp-tg-slot {
+  position: fixed; z-index: 2147482990; height: 140px; overflow: hidden; pointer-events: none;
+  left: 0; bottom: 0; width: 0;
 }
-.bp-undo {
-  pointer-events: auto; display: flex; align-items: center; gap: 10px;
-  max-width: 100%; padding: 6px 8px 6px 14px; border-radius: 10px;
-  color: var(--color-neutrals-n-00, #fff); background: var(--color-neutrals-n-400, #3b4350);
-  box-shadow: 0 4px 14px rgba(9, 16, 30, .18);
-  font-size: 13px; line-height: 1.5;
-  animation: bp-undo-in .18s ease-out both;
+.bp-tg-slot.bp-tg-gone { display: none; }
+/* Compact, centred over the chat (owner, 2026-12-17: the chat's full width «مناسب نیست»): as wide as its text, between
+   280px and 440px, never wider than the slot. The slot still spans the chat so the bar slides from behind the box. */
+.bp-tg-bar {
+  position: absolute; left: 50%; bottom: 8px; box-sizing: border-box;
+  width: max-content; min-width: min(280px, 100%); max-width: min(440px, 100%);
+  min-height: 48px; padding: 6px 15px 6px 11px; border-radius: 10px;
+  display: flex; align-items: center; gap: 12px;
+  background: rgba(39, 47, 56, .92); color: #fff;
+  font-family: var(--font-family, inherit); font-size: 15px; font-weight: 400; line-height: 1.4; text-align: start;
+  pointer-events: auto; cursor: default; user-select: none;
+  transform: translate(-50%, calc(100% + 8px)); transition: transform .25s cubic-bezier(.4, 0, 1, 1);
 }
-.bp-undo.bp-undo-out { animation: bp-undo-out .16s ease-in both; }
-@keyframes bp-undo-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@keyframes bp-undo-out { to { opacity: 0; transform: translateY(4px); } }
-.bp-undo-num {
-  flex: none; min-width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%;
-  border: 1.5px solid rgba(255, 255, 255, .55); font-size: 11px; font-variant-numeric: tabular-nums;
+.bp-tg-slot.bp-tg-on .bp-tg-bar { transform: translateX(-50%); transition: transform .18s cubic-bezier(0, 0, .2, 1); }
+.bp-tg-bar.bp-tg-info { padding-inline-end: 15px; }
+.bp-tg-lead { flex: none; position: relative; display: grid; place-items: center; color: #fff; }
+.bp-tg-countdown { width: 18px; height: 18px; margin-inline: 3px; }
+.bp-tg-icon { width: 24px; height: 24px; }
+.bp-tg-icon svg { width: 24px; height: 24px; display: block; }
+.bp-tg-ring { position: absolute; inset: 0; transform: rotate(-90deg); overflow: visible; }
+.bp-tg-ring circle { stroke-dashoffset: 0; animation-name: bp-tg-ring; animation-timing-function: linear; animation-fill-mode: forwards; }
+@keyframes bp-tg-ring { to { stroke-dashoffset: 50.27px; } }
+.bp-tg-num { position: relative; font-size: 12px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.bp-tg-text {
+  flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere;
 }
-.bp-undo-text { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bp-undo-btn {
-  flex: none; padding: 2px 8px; border: 0; border-radius: 6px; cursor: pointer; background: none;
-  font: inherit; font-size: 13px; color: var(--color-primary-p-50, #00b894);
+.bp-tg-undo {
+  flex: none; display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 8px 4px 6px; border: 0; border-radius: 4px; background: none; cursor: pointer;
+  font: inherit; font-size: 14px; font-weight: 700; color: #85caff;
 }
-.bp-undo-btn:hover { background: rgba(255, 255, 255, .08); }
-.bp-undo-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+.bp-tg-undo[hidden] { display: none; }
+.bp-tg-undo:hover { background: rgba(133, 202, 255, .13); }
+.bp-tg-undo:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+.bp-tg-undo-ic { width: 18px; height: 18px; display: block; }
+[dir="rtl"] .bp-tg-undo-ic { transform: scaleX(-1); }
 
 /* A history waiting to be cleared (undo-main.js sets the attribute while that chat is open). */
 html[data-bp-undo-clear] .message-item { display: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
-  .bp-undo, .bp-undo.bp-undo-out { animation: none; }
+  .bp-tg-bar, .bp-tg-slot.bp-tg-on .bp-tg-bar { transition: none; }
 }
-
-/* Room under the «بازگردانی» toast (toast-lift.js): the message list's scroller gets bottom padding equal to the
-   toast's overlap, and its scrollTop grows by the same amount, so the last messages sit above the toast. */
-[data-bp-lift] { padding-bottom: var(--bp-lift, 0px) !important; }

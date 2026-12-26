@@ -294,16 +294,9 @@
   // Beside the rail, on the side facing the page, its foot level with the button's foot.
   function place() {
     if (!pop) return;
-    const btn = BP.railElement('favorites');
-    const rail = document.querySelector('[data-sentry-component="NavigationFC"]');
-    const anchor = rail || btn;
-    if (!anchor) { Object.assign(pop.style, { left: '50%', top: '10vh', transform: 'translateX(-50%)' }); return; }
-    const r = anchor.getBoundingClientRect();
-    const b = btn ? btn.getBoundingClientRect() : r;
-    const w = pop.offsetWidth, h = pop.offsetHeight;
-    const left = r.left + r.width / 2 > innerWidth / 2 ? r.left - w - 8 : r.right + 8;
-    const top = Math.max(8, Math.min(innerHeight - h - 8, b.bottom - h));
-    Object.assign(pop.style, { left: Math.max(8, Math.min(innerWidth - w - 8, left)) + 'px', top: top + 'px', transform: '' });
+    const at = BP.railSpot(BP.railElement('favorites'), pop.offsetWidth, pop.offsetHeight);
+    if (!at) { Object.assign(pop.style, { left: '50%', top: '10vh', transform: 'translateX(-50%)' }); return; }
+    Object.assign(pop.style, { left: at.left + 'px', top: at.top + 'px', transform: '' });
   }
   function onKey(e) { if (e.key === 'Escape' && pop) { e.preventDefault(); e.stopPropagation(); closePanel(); } }
   function onDown(e) {

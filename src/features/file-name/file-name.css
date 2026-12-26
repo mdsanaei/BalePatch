@@ -1,0 +1,10 @@
+/* BalePatch — a file's name uses the room its bubble has.
+   Bale's Document.Message.tsx (Chat chunk, build of 2026-12-20) draws
+   a.content[data-prevent-context-menu-mobile] > [div.circle[data-prevent-context-menu-mobile],
+   div.file_info > [p.file_name[dir=auto], p.file_size]] and caps the name at a fixed 130px
+   (200px from 768px) with an ellipsis, however wide the bubble is. Without the cap the bubble
+   grows to fit the name up to its own max-width (70% of the row), and only then is it cut.
+   That `a` is the only one in Bale's code with data-prevent-context-menu-mobile. */
+.message-item a[data-prevent-context-menu-mobile] > div:not([data-prevent-context-menu-mobile]) > p[dir="auto"]:first-child {
+  max-width: none !important;
+}

@@ -1,0 +1,40 @@
+/* BalePatch — Telegram-like behaviours (telegram.js). */
+
+/* A double-click reply opens Bale's message menu to pick «پاسخ»; it is not shown meanwhile. */
+html[data-bp-tg-quiet] [aria-label="message-menu"],
+html[data-bp-tg-quiet] #context-menu-content:has([aria-label="message-menu"]) { opacity: 0 !important; pointer-events: none !important; }
+
+/* «خواندن همه» where Bale draws no folder menu. */
+.bp-tg-pop {
+  position: fixed; z-index: 2147483647; min-width: 200px; padding: 6px;
+  background: var(--color-neutrals-n-00, #fff); color: var(--color-neutrals-n-500, #222);
+  border-radius: 12px; box-shadow: 0 6px 24px rgba(0, 0, 0, .18), 0 0 0 1px rgba(0, 0, 0, .05);
+  font: 14px/1.4 inherit;
+}
+.bp-tg-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px;
+  background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer;
+}
+.bp-tg-item svg { width: 22px; height: 22px; flex: none; color: var(--color-primary-p-50, #00b894); }
+.bp-tg-item:hover:not([disabled]), .bp-tg-item:focus-visible { background: var(--color-neutrals-n-20, #f1f1f1); outline: none; }
+.bp-tg-item[disabled] { opacity: .55; cursor: default; }
+/* The selection's menu (right-click in select mode, where Bale opens none). */
+.bp-tg-selmenu { min-width: 230px; }
+.bp-tg-head { padding: 4px 10px 6px; font-size: 12px; color: var(--color-neutrals-n-300, #888); }
+.bp-tg-label { flex: 1; }
+.bp-tg-keys {
+  flex: none; font: 11px/1 inherit; font-family: inherit; padding: 3px 5px; border-radius: 5px;
+  color: var(--color-neutrals-n-300, #888); background: var(--color-neutrals-n-20, #f1f1f1);
+}
+.bp-tg-danger, .bp-tg-danger svg { color: var(--color-error, #e53935); }
+/* Our item copied into Bale's folder menu. */
+[data-bp-tg-item="readall"] svg { color: var(--color-primary-p-50, #00b894) !important; stroke: currentColor; }
+[data-bp-tg-item="readall"][data-bp-disabled] { opacity: .55; cursor: default; }
+
+/* What a key did in the media viewer (−10 s, speed …), centred on the video. */
+.bp-tg-vtip {
+  position: fixed; z-index: 2147483000; transform: translate(-50%, -50%); pointer-events: none;
+  padding: 8px 16px; border-radius: 20px; background: rgba(0, 0, 0, .62); color: #fff;
+  font: 600 15px/1.4 inherit; white-space: nowrap; transition: opacity .25s;
+}
+.bp-tg-vtip.bp-out { opacity: 0; }
