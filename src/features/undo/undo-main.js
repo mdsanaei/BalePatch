@@ -48,6 +48,10 @@
   };
   window[KEY] = { st };
   const fail = (e) => { st.errors += 1; st.lastError = String((e && e.message) || e).slice(0, 100); };
+  // Bale replaces this world's Date with its server's clock after it connects (index bundle, "ServerClock"), while undo.js
+  // reads the computer's own clock: with the two 10 s apart the ring counted from 15 while the bar stayed 5 s (owner,
+  // 2026-12-27). An item's `at` is therefore performance.now(), which Bale leaves alone and both worlds share.
+  const clock = () => performance.now();
   const cfg = { on: true, ms: 5000 }; // Telegram's UndoView: timeLeft = 5000
   const items = new Map(); // id → {id, kind, mode ('after'|'held'), action, peer, info, timer, sent}
   let seq = 0;
@@ -195,7 +199,7 @@
   }
   function noteSent(peer, rids) {
     const k = peerKey(peer);
-    const now = Date.now();
+    const now = clock();
     for (const h of items.values()) {
       if (h.kind !== 'forward' || now - h.info.at > 15000) continue;
       const g = h.sent.get(k);
@@ -241,7 +245,7 @@
     const id = 'u' + Date.now().toString(36) + (++seq);
     const peer = curPeer();
     const mode = AFTER.has(kind) ? 'after' : 'held';
-    const info = { id, kind, mode, at: Date.now(), ms: cfg.ms, count: 1 };
+    const info = { id, kind, mode, at: clock(), ms: cfg.ms, count: 1 };
     const h = { id, kind, mode, action, peer, info, timer: 0, sent: null };
     if (kind === 'forward') {
       const dest = Array.isArray(p.destPeer) ? p.destPeer : [];
@@ -544,7 +548,7 @@
   // ChatActivity.hideUndoViews. Kept: an item made in the last 2 s (a move the action itself caused) and, when the list
   // is shown, a left or deleted chat (its own close; Telegram shows that bar on the chat list).
   function flush(keepLeave) {
-    const now = Date.now();
+    const now = clock();
     for (const h of [...items.values()]) {
       if (now - h.info.at < 2000 || (keepLeave && h.kind === 'leave')) { st.flushKept += 1; continue; }
       st.flushed += 1;

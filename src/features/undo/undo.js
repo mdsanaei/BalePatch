@@ -17,6 +17,7 @@
   if (!BP || BP.undo) return;
 
   const fa = BP.faDigits;
+  const clock = () => performance.now(); // the clock of the items' `at` too: Bale changes Date in the page's world (undo-main.js)
   const NOTE_MS = 3000; // Telegram's info bars: timeLeft = 3000
   let items = [];
   const dismissed = new Set(); // ids whose bar was closed by a click on its body
@@ -44,7 +45,7 @@
     let d = {};
     try { d = JSON.parse(e.detail || '{}'); } catch (_) { return; }
     if (!d.text) return;
-    note = { text: d.text, kind: d.kind || 'note', until: Date.now() + NOTE_MS, seq: Date.now() };
+    note = { text: d.text, kind: d.kind || 'note', until: clock() + NOTE_MS, seq: clock() };
     st.notes += 1;
     render();
   });
@@ -119,7 +120,7 @@
   }
 
   function want() {
-    const now = Date.now();
+    const now = clock();
     const live = items.filter((i) => !dismissed.has(i.id));
     const i = live[live.length - 1];
     if (i) return { key: 'i:' + i.id, id: i.id, kind: i.kind, title: i.title || '', at: i.at, ms: i.ms, ring: true, undo: true };
@@ -132,7 +133,7 @@
     btn.hidden = !w.undo;
     bar.classList.toggle('bp-tg-info', !w.undo);
     if (w.ring) {
-      const left = Math.max(0, w.at + w.ms - Date.now());
+      const left = Math.max(0, w.at + w.ms - clock());
       lead.innerHTML = '<svg class="bp-tg-ring" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><b class="bp-tg-num"></b>';
       const c = lead.querySelector('circle');
       c.style.strokeDasharray = String(C);
@@ -180,7 +181,7 @@
   function stopTick() { clearInterval(timer); timer = null; }
   function tick() {
     if (!shown) return;
-    const now = Date.now();
+    const now = clock();
     const left = shown.at + shown.ms - now;
     const num = lead && lead.querySelector('.bp-tg-num');
     if (num) {
