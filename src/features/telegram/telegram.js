@@ -7,6 +7,8 @@
 //  2. Double-click on a message's bubble replies to it (BP.menuKeys.act R, with Bale's menu drawn invisibly).
 //     Bale's own double-click (MessageInteractionsLayer.tsx) reacts with the quick reaction, but only when the target
 //     is the .message-block row itself, i.e. the empty side of the row; that stays Bale's. Setting `tg.dblclick`.
+//     The reply waits DBL_WAIT ms: a further press (a triple-click, which selects the paragraph) or a Ctrl shortcut
+//     (copying the word just selected) calls it off and the browser's text selection is left alone.
 //  3. Typing with no text box focused: the key goes to the message box of the open chat, else to the sidebar search
 //     box (Telegram Desktop). The box is focused during keydown without preventDefault, so Chrome delivers the
 //     character to it. Setting `tg.typeFocus`.
@@ -26,7 +28,7 @@
 
   const stats = {
     selKeys: 0, selDelete: 0, selForward: 0, selReply: 0, selCopy: 0, selMissing: 0,
-    dblclicks: 0, dblReplies: 0, dblSkipped: 0, dblFailed: 0,
+    dblclicks: 0, dblReplies: 0, dblSkipped: 0, dblFailed: 0, dblSelect: 0,
     typed: 0, typedChat: 0, typedSearch: 0, typedNoBox: 0,
     raOpens: 0, raInjected: 0, raOwnMenus: 0, raReads: 0, raChats: 0, raEmpty: 0, raErrors: 0, raLastReason: '',
     vkKeys: 0, vkSeeks: 0, vkToggles: 0, vkRates: 0, vkHanded: 0,
@@ -107,7 +109,18 @@
 
   // ---------------------------------------------------------------- 2. double-click to reply
   const NOT_ON = 'a, button, input, textarea, select, video, audio, img, canvas, svg, [role="button"], [role="checkbox"], [contenteditable="true"], .bp-ui, [data-bp-vt-btn]';
+  const DBL_WAIT = 400; // about Windows' double-click time, less the second click itself
+  let dblTimer = 0;
+  function cancelReply() {
+    if (!dblTimer) return;
+    clearTimeout(dblTimer);
+    dblTimer = 0;
+    stats.dblSelect += 1;
+  }
+  window.addEventListener('pointerdown', cancelReply, true);
+  window.addEventListener('keydown', (e) => { if (e.ctrlKey || e.metaKey) cancelReply(); }, true);
   window.addEventListener('dblclick', (e) => {
+    if (e.detail > 2) return;
     if (!opts.dblclick || e.button !== 0 || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
     const t = e.target;
     const item = t && t.closest && t.closest('.message-item');
@@ -118,6 +131,11 @@
     if (!bubble || !bubble.contains(t) || (t.classList && t.classList.contains('message-block'))) { stats.dblSkipped += 1; return; }
     if (!BP.menuKeys || !BP.menuKeys.act) { stats.dblFailed += 1; return; }
     stats.dblclicks += 1;
+    clearTimeout(dblTimer);
+    dblTimer = setTimeout(() => { dblTimer = 0; replyTo(item); }, DBL_WAIT);
+  }, true);
+  function replyTo(item) {
+    if (!opts.dblclick || !visible(item) || selectBar() || blocked()) { stats.dblSkipped += 1; return; }
     const sel = window.getSelection && window.getSelection();
     if (sel) sel.removeAllRanges(); // Bale opens no menu while text is selected
     const root = document.documentElement;
@@ -127,7 +145,7 @@
       done();
       if (r === 'picked') { stats.dblReplies += 1; setTimeout(focusComposer, 60); } else stats.dblFailed += 1;
     }, () => { done(); stats.dblFailed += 1; });
-  }, true);
+  }
 
   // ---------------------------------------------------------------- 3. typing with no box focused
   function composer() {
