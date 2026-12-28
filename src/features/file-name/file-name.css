@@ -4,7 +4,13 @@
    div.file_info > [p.file_name[dir=auto], p.file_size]] and caps the name at a fixed 130px
    (200px from 768px) with an ellipsis, however wide the bubble is. Without the cap the bubble
    grows to fit the name up to its own max-width (70% of the row), and only then is it cut.
-   That `a` is the only one in Bale's code with data-prevent-context-menu-mobile. */
-.message-item a[data-prevent-context-menu-mobile] > div:not([data-prevent-context-menu-mobile]) > p[dir="auto"]:first-child {
-  max-width: none !important;
+   That `a` is the only one in Bale's code with data-prevent-context-menu-mobile.
+   In the build of 2026-12-28 the content is a `div` with the same attribute, the name and size sit one level
+   deeper (div.file_info > div.file_meta > [p, p]) and a file with a preview has a thumbnail in place of the
+   circle; the caps are the same. Both shapes are matched.
+   The new cap is about the widest bubble's text room rather than none: an uncapped nowrap name counts in full
+   towards the min-content width of every flex ancestor, and a very long one could stretch the chat column. */
+.message-item a[data-prevent-context-menu-mobile] > div:not([data-prevent-context-menu-mobile]) > p[dir="auto"]:first-child,
+.message-item div[data-prevent-context-menu-mobile] > div:not([data-prevent-context-menu-mobile]) > div > p[dir="auto"]:first-child:not(:last-child) {
+  max-width: min(440px, 60vw) !important;
 }

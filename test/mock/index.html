@@ -780,7 +780,9 @@
             // Document.Message.tsx (Chat chunk, build of 2026-12-20): a.content[data-prevent-context-menu-mobile]
             // (inline direction) > [div.circle[data-prevent-context-menu-mobile], div.file_info > [p.file_name[dir=auto],
             // p.file_size]]; the name is capped at 130px (200px from 768px) whatever the bubble's width (CSS above).
-            block.innerHTML = `<div class="MockDocBubble OlfEl_" data-sentry-component="BaseBubbleFC" data-sentry-source-file="BaseBubble.tsx"><a class="h7PFux" data-prevent-context-menu-mobile="true" style="direction:rtl;cursor:pointer"><div class="vMR6Iw" data-prevent-context-menu-mobile="true" style="background:#00b894;color:#fff">${fd.have ? '📄' : '⬇'}</div><div class="BRRUif"><p dir="auto" class="rCv9Za"></p><p class="Vo61jG" style="direction:rtl">${blob.size} B</p></div></a><div class="MockDocTime">۱۲:۲۵</div></div>`;
+            // Build of 2026-12-28: the content is a div and the two p sit in div.file_meta; ?olddoc=1 draws the older shape.
+            const oldDoc = new URLSearchParams(location.search).has('olddoc'); const tag = oldDoc ? 'a' : 'div';
+            block.innerHTML = `<div class="MockDocBubble OlfEl_" data-sentry-component="BaseBubbleFC" data-sentry-source-file="BaseBubble.tsx"><${tag} class="h7PFux" data-prevent-context-menu-mobile="true" style="direction:rtl;cursor:pointer"><div class="vMR6Iw" data-prevent-context-menu-mobile="true" style="background:#00b894;color:#fff">${fd.have ? '📄' : '⬇'}</div><div class="BRRUif">${oldDoc ? '' : '<div class="oqpZpY">'}<p dir="auto" class="rCv9Za"></p><p class="Vo61jG" style="direction:rtl">${blob.size} B</p>${oldDoc ? '' : '</div>'}</div></${tag}><div class="MockDocTime">۱۲:۲۵</div></div>`;
             block.querySelector('p').textContent = fd.name;
           }
         }

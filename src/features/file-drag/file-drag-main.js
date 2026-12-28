@@ -125,9 +125,12 @@
   // The part of a message that may start a drag. Found by what is under the pointer and by React's props, not by
   // test ids: Bale's BaseBubble does not pass `data-testid="document-message"` on to the page (0.4.37 looked for it
   // and found no document), and a photo may have a layer over it (time, progress, a gradient).
-  // - a document: the `a` (no href) that holds its icon and name, in a message whose props carry the file;
+  // - a document: the row that holds its icon and name (DOC_ROW), in a message whose props carry the file;
   // - a photo / video / gif bigger than an avatar, the topmost under the pointer, even under another layer; the drag
   //   source is then the smallest element that holds both the pressed element and the picture.
+  // A document's row: an `a` without href until December 2026; since the build of 2026-12-28 a div
+  // [data-prevent-context-menu-mobile] > [circle or thumbnail, div.file_info > div.file_meta > [p name, p size]].
+  const DOC_ROW = 'a:not([href]), div[data-prevent-context-menu-mobile]:has(> div:not([data-prevent-context-menu-mobile]) > div > p[dir="auto"]:first-child:not(:last-child))';
   function handleAt(target, x, y) {
     if (!(target instanceof Element)) { st.miss = 'no-element'; return null; }
     const box = target.closest('.message-item, ' + VIEWER);
@@ -147,8 +150,8 @@
       if (!el || el === box) el = media.parentElement;
       return { el, media, box, info };
     }
-    const a = target.closest('a');
-    if (a && box.contains(a) && !a.hasAttribute('href')) {
+    const a = target.closest('a[href]') ? null : target.closest(DOC_ROW);
+    if (a && box.contains(a)) {
       const info = infoAt(a);
       if (info) return { el: a, media: null, box, info };
       st.miss = 'link-no-file'; return null;
@@ -317,10 +320,10 @@
   // The file of a message (its picture or its document row), or of the media viewer.
   function fileOf(el) {
     if (!(el instanceof Element)) return null;
-    const direct = el.matches(MEDIA) || el.closest('a:not([href])') ? infoAt(el) : null;
+    const direct = el.matches(MEDIA) || el.closest(DOC_ROW) ? infoAt(el) : null;
     if (direct) return direct;
     const box = el.closest('.message-item, ' + VIEWER) || el;
-    const cands = [...box.querySelectorAll(MEDIA)].filter(big).concat([...box.querySelectorAll('a:not([href])')]);
+    const cands = [...box.querySelectorAll(MEDIA)].filter(big).concat([...box.querySelectorAll(DOC_ROW)]);
     for (const c of cands) { const i = infoAt(c); if (i) return i; }
     let n = 0;
     for (const c of box.querySelectorAll('*')) { if (++n > 300) break; const i = infoAt(c); if (i) return i; }

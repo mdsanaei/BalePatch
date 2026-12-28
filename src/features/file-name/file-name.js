@@ -4,7 +4,9 @@
 (() => {
   const BP = window.BalePatch;
   if (!BP || BP.fileName) return;
-  const SEL = '.message-item a[data-prevent-context-menu-mobile] > div:not([data-prevent-context-menu-mobile]) > p[dir="auto"]:first-child';
+  // The second shape is Bale's since the build of 2026-12-28 (see file-name.css).
+  const SEL = '.message-item a[data-prevent-context-menu-mobile] > div:not([data-prevent-context-menu-mobile]) > p[dir="auto"]:first-child, '
+    + '.message-item div[data-prevent-context-menu-mobile] > div:not([data-prevent-context-menu-mobile]) > div > p[dir="auto"]:first-child:not(:last-child)';
   const st = { hovers: 0, titled: 0 };
   const onOver = (e) => {
     const t = e.target;
@@ -28,8 +30,7 @@
     let capped = 0;
     names.forEach((p) => {
       if (p.scrollWidth > p.clientWidth + 1) cut += 1;
-      const mw = getComputedStyle(p).maxWidth;
-      if (mw && mw !== 'none') capped += 1;
+      if (parseFloat(getComputedStyle(p).maxWidth) <= 200 && innerWidth > 340) capped += 1; // Bale's own cap still on
     });
     return { names: names.length, cut, capped, hovers: st.hovers, titled: st.titled };
   };
