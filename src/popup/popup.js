@@ -214,6 +214,9 @@
     const offSel = el('select', {}, [-2, -1, 0, 1, 2].map((n) => el('option', { value: String(n), text: n === 0 ? 'بی‌تغییر' : (n > 0 ? faN(n) + ' روز جلوتر' : faN(-n) + ' روز عقب‌تر') })));
     offSel.value = String(Math.max(-2, Math.min(2, Math.round(Number(await get('ui.hijriOffset', 0)) || 0))));
     offSel.addEventListener('change', () => set('ui.hijriOffset', Number(offSel.value)));
+    const ccBox = el('input', { type: 'checkbox' });
+    ccBox.checked = (await get('chat.cached', true)) !== false;
+    ccBox.addEventListener('change', () => set('chat.cached', ccBox.checked));
     const tgDbl = el('input', { type: 'checkbox' });
     tgDbl.checked = (await get('tg.dblclick', true)) !== false;
     tgDbl.addEventListener('change', () => set('tg.dblclick', tgDbl.checked));
@@ -268,6 +271,7 @@
       el('label', { class: 'switch set-row' }, [soBox, el('span', { text: 'ترتیب نتایج جستجو: میان نتایج هم‌ردیف، گفت‌وگوی تازه‌تر بالاتر (به‌جای پرکلیک‌تر)' })]),
       el('label', { class: 'set-row' }, [el('span', { text: 'اصلاح تاریخ قمری:' }), offSel]),
       el('label', { class: 'switch set-row' }, [udBox, el('span', { text: '«بازگردانی» پس از بازارسال، حذف، ویرایش، خروج، پاک کردن، مسدود کردن و بیرون کردن' })]),
+      el('label', { class: 'switch set-row' }, [ccBox, el('span', { text: 'نشان دادن پیام‌های ذخیره‌شده تا وقتی پیام‌های تازه برسند' })]),
       el('label', { class: 'switch set-row' }, [tgDbl, el('span', { text: 'دوبار کلیک روی حباب پیام برای پاسخ دادن به آن' })]),
       el('label', { class: 'switch set-row' }, [tgType, el('span', { text: 'نوشتن بی‌کلیک: وقتی هیچ جعبه‌ای فعال نیست، حروف به جعبهٔ پیام (یا جستجو) بروند' })]),
       el('label', { class: 'set-row' }, [el('span', { text: 'فاصلهٔ سکوت میان صوت‌ها در «ادغام صوت‌ها»:' }), gapSel]),

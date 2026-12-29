@@ -132,6 +132,7 @@
 <link rel="stylesheet" href="/ext/src/features/tasks/tasks.css">
 <link rel="stylesheet" href="/ext/src/features/about/about.css">
 <link rel="stylesheet" href="/ext/src/features/full-date/full-date.css">
+<link rel="stylesheet" href="/ext/src/features/cached-chat/cached.css">
 <link rel="stylesheet" href="/ext/src/features/caption/caption.css">
 <link rel="stylesheet" href="/ext/src/features/audio-bar/audio-bar.css">
 <link rel="stylesheet" href="/ext/src/features/video-seek/video-seek.css">
@@ -164,6 +165,7 @@
   </aside>
   <main id="main"></main>
 </div>
+<script src="/mock/net-mock.js"></script>
 <script>
   if (new URLSearchParams(location.search).get('theme') === 'dark' || localStorage.getItem('mock-theme') === 'dark') document.documentElement.dataset.theme = 'dark';
 
@@ -367,6 +369,7 @@
       storeListeners.forEach((l) => l());
     }
     window.__mockActions.push(a.type);
+    if (window.__mockNet) window.__mockNet.action(a);
     if (PRIO) setTimeout(() => storeListeners.forEach((l) => l()), 0);
     if (a.type === 'SpeechTranscript/setTranscriptText') { const e = speechMap.get(a.payload.id); if (e) { e.text = a.payload.text; e.loading = false; } else speechMap.set(a.payload.id, { text: a.payload.text, loading: false }); window.__mockDrawVoices(); }
     if (a.type === 'SpeechTranscript/setIsTranscriptMode') { const e = speechMap.get(a.payload.id); if (e) e.isTranscriptMode = a.payload.isTranscriptMode; window.__mockDrawVoices(); }
@@ -873,6 +876,7 @@
       msgs.addEventListener('scroll', showGo);
       window.__mockFab = (on) => { goBtn.style.opacity = on ? '1' : '0'; placeOpt(); };
       // Bale sends a read receipt once messages are visible (calls through the client object at call time).
+      if (window.__mockNet) window.__mockNet.opened(webSdk, store, peerOf(chat.uid), chat.uid, msgs);
       readTimer = setTimeout(() => {
         const peer = peerOf(chat.uid);
         webSdk.core.dialogs.readMessagesLocal(peer, Date.now(), unread.get(chat.uid) || 0);
@@ -884,6 +888,7 @@
   // state.histories.histories (MainRoutes reducer): uid → {messages (ascending, date in ms), loaded:{start,end}}; here
   // read from the drawn list, hidden messages being the history not loaded yet.
   window.__mockHistories = { get(uid) {
+    if (window.__mockNet) return window.__mockNet.entry(uid);
     const cur = new URLSearchParams(location.search).get('uid');
     if (String(uid) !== String(cur)) return undefined;
     const all = Array.from(document.querySelectorAll('#msgs .message-item[data-date]'));
@@ -1465,6 +1470,7 @@
 <script src="/ext/src/core/data-main.js"></script>
 <script src="/ext/src/features/search-keys/search-keys-main.js"></script>
 <script src="/ext/src/features/chat-pin/chat-main.js"></script>
+<script src="/ext/src/features/cached-chat/cached-main.js"></script>
 <script src="/ext/src/features/caption/caption-main.js"></script>
 <script src="/ext/src/features/audio-bar/audio-main.js"></script>
 <script src="/ext/src/features/video-load/video-load-main.js"></script>
@@ -1528,6 +1534,7 @@
 <script src="/ext/src/features/date-jump/month.js"></script>
 <script src="/ext/src/features/date-jump/date-jump.js"></script>
 <script src="/ext/src/features/keys/page-keys.js"></script>
+<script src="/ext/src/features/cached-chat/cached.js"></script>
 <script src="/ext/src/features/about/about.js"></script>
 <script src="/ext/src/features/update/update-notice.js"></script>
 </body>

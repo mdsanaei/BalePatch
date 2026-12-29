@@ -235,6 +235,12 @@
       'بخش رسیدهٔ نوار زمان زیر ویدئو هم روشن‌تر از بخش نرسیده کشیده می‌شود تا ببینید تا کجا می‌شود بی‌توقف دید.',
       'حجم رسیده تخمینی است: از مقدار ثانیه‌هایی که مرورگر گرفته حساب می‌شود. ویدئویی که از پیش دانلود شده نشانگر ندارد.',
     ]],
+    ['پیام‌های ذخیره‌شده هنگام قطعی', 'وقتی اینترنت وصل نیست یا کند است، به‌جای صفحهٔ خالی آخرین پیام‌های ذخیره‌شدهٔ گفت‌وگو دیده می‌شود.', '', [
+      'گفت‌وگو را باز کنید. اگر پیام‌های تازه تا نیم ثانیه نرسند، پیام‌هایی که خود بله در این مرورگر نگه داشته نشان داده می‌شوند و زیرشان دایرهٔ چرخان می‌آید.',
+      'با رسیدن پیام‌های تازه، گفت‌وگو مثل همیشه باز می‌شود. اگر بالا رفته باشید، ممکن است جای صفحه عوض شود.',
+      'گفت‌وگویی که در این مرورگر باز نشده باشد پیام ذخیره‌شده ندارد.',
+      'بله‌پچ نسخهٔ جدایی از پیام‌ها نگه نمی‌دارد. این قابلیت را می‌شود در «تنظیمات» خاموش کرد.',
+    ]],
     ['رفتارهای تلگرام', 'چند رفتار آشنای تلگرام: کلیدهای حالت انتخاب، دوبار کلیک برای پاسخ، نوشتن بی‌کلیک، «خواندن همه» برای یک پوشه و کلیدهای پخش ویدئو.', 'Delete، F، R، Ctrl+C؛ J K L', [
       'انتخاب چند پیام: در جای خالی کنار یک پیام کلیک کنید و موس را بالا یا پایین بکشید.',
       'وقتی چند پیام انتخاب شده: Delete حذف، F یا Ctrl+Enter بازارسال، R پاسخ (فقط با یک پیام) و Ctrl+C رونوشت متن آن‌ها با نام و زمان. Esc انتخاب را لغو می‌کند.',
@@ -347,6 +353,9 @@
     const offSel = el('select', { class: 'bp-about-select' }, [-2, -1, 0, 1, 2].map((n) => el('option', { value: String(n), text: n === 0 ? 'بی‌تغییر' : (n > 0 ? BP.faDigits(n) + ' روز جلوتر' : BP.faDigits(-n) + ' روز عقب‌تر') })));
     BP.storage.get('ui.hijriOffset', 0).then((v) => { offSel.value = String(Math.max(-2, Math.min(2, Math.round(Number(v) || 0)))); });
     offSel.addEventListener('change', () => BP.storage.set('ui.hijriOffset', Number(offSel.value)));
+    const ccBox = el('input', { type: 'checkbox' });
+    BP.storage.get('chat.cached', true).then((v) => { ccBox.checked = v !== false; });
+    ccBox.addEventListener('change', () => BP.storage.set('chat.cached', ccBox.checked));
     const tgDbl = el('input', { type: 'checkbox' });
     BP.storage.get('tg.dblclick', true).then((v) => { tgDbl.checked = v !== false; });
     tgDbl.addEventListener('change', () => BP.storage.set('tg.dblclick', tgDbl.checked));
@@ -410,6 +419,7 @@
       ]),
       group('پیام‌ها', [
         el('label', { class: 'bp-about-set' }, [udBox, el('span', { text: 'نوار «بازگردانی» پس از بازارسال، حذف، ویرایش، خروج، پاک کردن، مسدود کردن و بیرون کردن' })]),
+        el('label', { class: 'bp-about-set' }, [ccBox, el('span', { text: 'نشان دادن پیام‌های ذخیره‌شده تا وقتی پیام‌های تازه برسند' })]),
         el('label', { class: 'bp-about-set' }, [tgDbl, el('span', { text: 'دوبار کلیک روی حباب پیام برای پاسخ دادن به آن (مثل تلگرام)' })]),
         el('label', { class: 'bp-about-set' }, [tgType, el('span', { text: 'نوشتن بی‌کلیک: وقتی هیچ جعبه‌ای فعال نیست، حروف به جعبهٔ پیام (یا جستجو) بروند' })]),
         el('label', { class: 'bp-about-set' }, [el('span', { text: 'فاصلهٔ سکوت میان صوت‌ها در «ادغام صوت‌ها»:' }), gapSel]),
