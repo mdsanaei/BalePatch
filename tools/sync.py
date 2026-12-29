@@ -15,7 +15,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EVERY = 20 * 60
 RULES = """BalePatch rules for this session (from tools/sync.py):
 - After each finished change: run the tests, commit with a clear message and push to origin/main in the same turn, without being asked. Check that nothing personal is staged; the repository is public.
-- A change to the extension itself also raises the last number of "version" in manifest.json (the middle one for new features) and adds a dated Persian section at the top of CHANGELOG.md. Pushing that publishes the release by itself (.github/workflows/release.yml), and the download page shows it. For a build that must not reach users yet, use a fourth number and the heading "هنوز منتشر نشده", and tell the user it is waiting for their order to publish.
+- A change to the extension itself also raises the last number of "version" in manifest.json (the middle one for new features) and adds a dated Persian section at the top of CHANGELOG.md. Pushing that publishes the release by itself (.github/workflows/release.yml), and the download page shows it. The user decided on 2026-12-29 that every finished change, new features included, goes to all users this way, without asking first. Use a fourth number with the heading "هنوز منتشر نشده" only when the user asks to hold a build back.
 - The page's own text (docs/index.html): fix small things that became wrong in the same commit. New feature cards, pictures or a redesign are separate work: remind the user in one line and wait for an explicit order."""
 
 
