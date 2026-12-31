@@ -7,26 +7,30 @@
 </head>
 <body>
   <header class="top">
-    <div class="brand">BalePatch <span class="ver" id="ver"></span></div>
-    <label class="switch" title="Alt+W در صفحهٔ بله: گفت‌وگوهای بی‌صدا پنهان">
-      <input type="checkbox" id="work">
+    <div class="logo" aria-hidden="true" dir="ltr">BP</div>
+    <div class="brand"><b>بله‌پچ</b> <span class="ver" id="ver"></span></div>
+    <label class="mode" title="Alt+W در صفحهٔ بله: گفت‌وگوهای بی‌صدا پنهان">
       <span>حالت کار</span>
+      <input type="checkbox" role="switch" id="work">
     </label>
-    <label class="switch" title="Alt+H در صفحهٔ بله">
-      <input type="checkbox" id="privacy">
-      <span>حالت محرمانه</span>
+    <label class="mode" title="Alt+H در صفحهٔ بله">
+      <span>محرمانه</span>
+      <input type="checkbox" role="switch" id="privacy">
     </label>
   </header>
   <div class="upstrip" id="upstrip" hidden><span class="dot"></span><span>نسخهٔ تازه آمده: <b id="upver"></b></span><button type="button" class="up-go" id="upgo">دریافت</button><button type="button" class="up-x" id="upx" title="این نسخه را نشان نده" aria-label="این نسخه را نشان نده">✕</button></div>
-  <nav class="tabs" role="tablist">
-    <button role="tab" data-tab="snippets" class="on">متن‌های آماده</button>
-    <button role="tab" data-tab="favorites">برگزیده‌ها</button>
-    <button role="tab" data-tab="tasks">کارها</button>
-    <button role="tab" data-tab="reminders">یادآوری‌ها</button>
-    <button role="tab" data-tab="notes">یادداشت‌ها</button>
-    <button role="tab" data-tab="keys">تنظیمات و میان‌برها</button>
-  </nav>
-  <main id="panel"></main>
+  <div class="main">
+    <nav class="tabs" role="tablist" aria-label="بخش‌ها">
+      <button type="button" role="tab" data-tab="snippets"><span>متن‌های آماده</span></button>
+      <button type="button" role="tab" data-tab="favorites"><span>برگزیده‌ها</span></button>
+      <button type="button" role="tab" data-tab="tasks"><span>کارها</span></button>
+      <button type="button" role="tab" data-tab="reminders"><span>یادآوری‌ها</span></button>
+      <button type="button" role="tab" data-tab="notes"><span>یادداشت‌ها</span></button>
+      <button type="button" role="tab" data-tab="settings"><span>تنظیمات</span></button>
+      <button type="button" role="tab" data-tab="keys"><span>میان‌برها</span></button>
+    </nav>
+    <main id="panel"></main>
+  </div>
   <footer class="foot">همهٔ این داده‌ها فقط در همین مرورگر است و جایی فرستاده نمی‌شود.</footer>
   <script src="../features/recent-chats/history.js"></script>
   <script src="popup.js"></script>

@@ -32,7 +32,22 @@
   const get = async (key, fallback) => { const r = await store.get(key); return r[key] === undefined ? fallback : r[key]; };
   const set = (key, value) => store.set({ [key]: value });
   const btn = (text, onclick, cls) => el('button', { type: 'button', class: cls || 'link', text, onclick });
-  const empty = (text) => el('div', { class: 'empty', text });
+  // One line icon per tab, the same drawings as the about window's (about.js ICONS).
+  const ICONS = {
+    snippets: '<path d="M8 4.5c-2.5 0-1.5 3-1.5 5S4.5 12 4.5 12s2 .5 2 2.5-1 5 1.5 5M16 4.5c2.5 0 1.5 3 1.5 5s2 2.5 2 2.5-2 .5-2 2.5 1 5-1.5 5M10 10h4M10 14h4"/>',
+    favorites: '<path d="M12 4l2.5 5.1 5.6.8-4 4 .9 5.6-5-2.7-5 2.7.9-5.6-4-4 5.6-.8z"/>',
+    tasks: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12.2l2.4 2.4 4.6-5"/>',
+    reminders: '<path d="M6 16.5h12c-1.2-1.3-1.5-2.7-1.5-6a4.5 4.5 0 0 0-9 0c0 3.3-.3 4.7-1.5 6zM10.2 19.5a2 2 0 0 0 3.6 0"/>',
+    notes: '<path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5V14l-6 6H7.5A2.5 2.5 0 0 1 5 17.5zM19 14h-3.5a2.5 2.5 0 0 0-2.5 2.5V20M9 8.5h6M9 12h3"/>',
+    settings: '<path d="M4 8h8M18 8h2M4 16h2M12 16h8"/><circle cx="15" cy="8" r="2.5"/><circle cx="9" cy="16" r="2.5"/>',
+    keys: '<rect x="3" y="6.5" width="18" height="11" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M8 14h8"/>',
+  };
+  function icon(name, cls) {
+    const n = el('span', { class: 'ic' + (cls ? ' ' + cls : ''), 'aria-hidden': 'true' });
+    n.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
+    return n;
+  }
+  const empty = (text) => el('div', { class: 'empty' }, [icon(tab, 'tile'), el('div', { text })]);
   function openChat(key, date) {
     chrome.runtime.sendMessage({ type: 'bp-open-chat', key, date: date || null }, () => { void chrome.runtime.lastError; window.close(); });
   }
@@ -194,8 +209,8 @@
     return out;
   }
 
-  // ---- settings and shortcuts ----
-  async function keys() {
+  // ---- settings (the same names and groups as the about window's «تنظیمات») ----
+  async function settings() {
     const auto = (await get('compose.autoPaste', false)) === true;
     const cal = (await get('ui.calendar', 'jalali')) === 'gregorian' ? 'gregorian' : 'jalali';
     const autoBox = el('input', { type: 'checkbox' });
@@ -252,61 +267,127 @@
     layoutSel.addEventListener('change', () => set('menu.layout', layoutSel.value));
     const off0 = await get('menu.off', []);
     const menuBoxes = MENU_ITEMS.map(([id, title]) => {
-      const box = el('input', { type: 'checkbox' });
+      const box = el('input', { type: 'checkbox', role: 'switch' });
       box.checked = !(Array.isArray(off0) && off0.includes(id));
       box.addEventListener('change', async () => {
         const off = new Set(await get('menu.off', []));
         if (box.checked) off.delete(id); else off.add(id);
         set('menu.off', [...off]);
       });
-      return el('label', { class: 'switch set-row' }, [box, el('span', { text: 'در منو: ' + title })]);
+      return el('label', { class: 'mini' }, [el('span', { text: title }), box]);
     });
-    const settings = el('div', { class: 'settings' }, [
-      el('div', { class: 'set-title', text: 'تنظیمات' }),
-      el('label', { class: 'set-row' }, [el('span', { text: 'ابزارهای بله‌پچ در منوی راست‌کلیک پیام:' }), layoutSel]),
-      ...menuBoxes,
-      el('label', { class: 'switch set-row' }, [autoBox, el('span', { text: 'تبدیل خودکار مارک‌داون هنگام چسباندن در جعبهٔ پیام تازه، نه هنگام ویرایش (خاموش هم باشد، دکمهٔ «قالب بله» و Alt+M متن جعبه را تبدیل می‌کنند)' })]),
-      el('label', { class: 'set-row' }, [el('span', { text: 'تقویم انتخاب تاریخ در کارها و یادآوری‌ها:' }), calSel]),
-      el('label', { class: 'switch set-row' }, [fdBox, el('span', { text: 'تاریخ کامل (شمسی، میلادی و قمری) روی برچسب‌های تاریخ گفت‌وگو' })]),
-      el('label', { class: 'switch set-row' }, [soBox, el('span', { text: 'ترتیب نتایج جستجو: میان نتایج هم‌ردیف، گفت‌وگوی تازه‌تر بالاتر (به‌جای پرکلیک‌تر)' })]),
-      el('label', { class: 'set-row' }, [el('span', { text: 'اصلاح تاریخ قمری:' }), offSel]),
-      el('label', { class: 'switch set-row' }, [udBox, el('span', { text: '«بازگردانی» پس از بازارسال، حذف، ویرایش، خروج، پاک کردن، مسدود کردن و بیرون کردن' })]),
-      el('label', { class: 'switch set-row' }, [ccBox, el('span', { text: 'نشان دادن پیام‌های ذخیره‌شده تا وقتی پیام‌های تازه برسند' })]),
-      el('label', { class: 'switch set-row' }, [tgDbl, el('span', { text: 'دوبار کلیک روی حباب پیام برای پاسخ دادن به آن' })]),
-      el('label', { class: 'switch set-row' }, [tgType, el('span', { text: 'نوشتن بی‌کلیک: وقتی هیچ جعبه‌ای فعال نیست، حروف به جعبهٔ پیام (یا جستجو) بروند' })]),
-      el('label', { class: 'set-row' }, [el('span', { text: 'فاصلهٔ سکوت میان صوت‌ها در «ادغام صوت‌ها»:' }), gapSel]),
-      el('label', { class: 'switch set-row' }, [lgBox, el('span', { text: 'برگرداندن فهرست گفت‌وگوها وقتی خودبه‌خود چند صفحه پایین می‌پرد' })]),
-      el('label', { class: 'switch set-row' }, [arBox, el('span', { text: 'بایگانی به‌صورت دکمه‌ای در نوار کناری، به‌جای ردیفی بالای فهرست گفت‌وگوها' })]),
-      el('label', { class: 'switch set-row' }, [stBox, el('span', { text: 'استوری‌ها به‌صورت دکمه‌ای در نوار کناری، به‌جای نشانه‌ها و ردیف استوری بالای فهرست' })]),
-      el('label', { class: 'switch set-row' }, [fmBox, el('span', { text: 'پوشه‌ها در دکمه‌ای کنار جعبهٔ جستجو، به‌جای ردیف زبانه‌ها' })]),
-      el('label', { class: 'switch set-row' }, [adBox, el('span', { text: 'پنهان کردن تبلیغ‌های بله در فهرست گفت‌وگوها و پایین کانال‌ها' })]),
+    for (const b of [autoBox, fdBox, soBox, ccBox, tgDbl, tgType, udBox, lgBox, arBox, adBox, stBox, fmBox]) b.setAttribute('role', 'switch');
+    // One setting: its name, a line about it, and the switch or list at the other end.
+    const row = (control, title, note) => el('label', { class: 'set' }, [
+      el('span', { class: 'set-text' }, [el('b', { text: title }), note ? el('small', { text: note }) : null]), control,
     ]);
-    const K = [
-      ['↑ / ↓ و Enter', 'نشان کردن و باز کردن گفت‌وگو در فهرست (وقتی گفت‌وگویی باز نیست)'], ['Alt+L', 'بردن صفحه‌کلید به فهرست گفت‌وگوها از داخل گفت‌وگو (Esc برمی‌گرداند)'], ['Ctrl+K', 'پنجرهٔ فرمان: باز کردن هر گفت‌وگو یا اجرای هر کار با نوشتن نامش'], ['?', 'فهرست همهٔ میان‌برها (بیرون از جعبه‌های نوشتن)'],
-      ['Alt+↑', 'حرکت میان پیام‌ها؛ سپس Enter منوی پیام و R F C E D P S L M T N Y U یک کار با یک حرف'], ['Alt+PageUp', 'اولین پیام گفت‌وگو (Alt+PageDown: آخرین پیام)'], ['Alt+G', 'تقویم: رفتن به یک تاریخ در گفت‌وگو'], ['Alt+E', 'پنل اموجی با صفحه‌کلید (جهت‌ها، Enter، حروف برای جستجو)'], ['Alt+Z', 'بازگردانی آخرین کار (بازارسال، حذف، ویرایش، خروج، …)'], ['Alt+Shift+C', 'رونوشت نام گفت‌وگوی باز'], ['Alt+J', 'گفت‌وگوی ناخواندهٔ بعدی'], ['Alt+] / Alt+[', 'پوشهٔ بعدی و قبلی فهرست'], ['کلید منو یا Shift+F10', 'منوی بله برای گفت‌وگوی قاب‌دار در فهرست'], ['Alt+Q', 'فهرست گفت‌وگوهای اخیر'], ['Alt+← / Alt+→', 'گفت‌وگوی قبلی و بعدی'],
-      ['Delete / F / R / Ctrl+C', 'وقتی پیام‌هایی انتخاب شده: حذف، بازارسال (یا Ctrl+Enter)، پاسخ، رونوشت با نام و زمان'], ['J / K / L', 'در نمایشگر ویدئو: ۱۰ ثانیه عقب، پخش و توقف، ۱۰ ثانیه جلو (۰ تا ۹: پرش، Shift+. و Shift+,: سرعت)'],
-      ['Alt+W', 'حالت کار: پنهان کردن گفت‌وگوهای بی‌صدا (و برگشت)'], ['Alt+U', 'نمایش ناخوانده‌ها (و برگشت)؛ با حالت کار: فقط ناخوانده‌های بی‌صدانشده'], ['Alt+1 … Alt+9', 'باز کردن برگزیدهٔ ۱ تا ۹'],
-      ['Alt+0', 'برگزیده کردن گفت‌وگوی باز روی شمارهٔ دلخواه'], ['; یا ؛', 'متن آماده، در جعبهٔ پیام'],
-      ['Alt+S', 'جستجوی متن‌های آماده'], ['Alt+N', 'یادداشت خصوصی گفت‌وگوی باز'], ['Alt+Shift+N', 'همهٔ یادداشت‌های همهٔ گفت‌وگوها'], ['Alt+K', 'رنگ گفت‌وگوی باز در فهرست'], ['↑ ↓ Enter', 'حرکت در نتایج جستجو و باز کردن نتیجهٔ برجسته'], ['↑ ↓ Enter', 'انتخاب گفت‌وگو در پنجرهٔ بازارسال'],
-      ['Alt+C', 'کپی پیام‌های انتخاب‌شده با نام و زمان'], ['Alt+H', 'حالت محرمانه'], ['Alt+T', 'فهرست کارها'],
-      ['Alt+P', '«فضای شخصی» (و برگشت به گفت‌وگوی پیشین)'], ['Ctrl+Enter', 'فرستادن زیرنویس تصویر، اگر در بله کلید ارسال همین باشد'],
-      ['نگه داشتن کلیک روی گفت‌وگو', 'پیش‌نمایش پنهان (بی‌خبر کردن فرستنده)'], ['Ctrl+Shift+V', 'چسباندن بی‌تبدیل مارک‌داون'],
-      ['Alt+M', 'تبدیل مارک‌داونِ متن جعبه (Ctrl+Shift+F هم کار می‌کند)'], ['Shift+کلیک / کشیدن', 'انتخاب چند پیام'],
-      ['کلیک راست روی پیام', 'بازارسال بی‌نام، افزودن به کارها، یادآوری، یادداشت روی پیام، ناخوانده از اینجا'],
+    const group = (title, rows) => el('section', {}, [el('h2', { text: title }), el('div', { class: 'box' }, rows)]);
+    return [
+      group('منوی راست‌کلیک روی پیام', [
+        row(layoutSel, 'چیدمان ابزارهای بله‌پچ', 'در «یک ردیف آیکون» نام هر ابزار با بردن موس روی آن دیده می‌شود. کلیدهای حرفی (مثل T و N) در هر دو حالت کار می‌کنند.'),
+        el('div', { class: 'set set-col' }, [
+          el('span', { class: 'set-text' }, [el('b', { text: 'ابزارهایی که در منو باشند' })]),
+          el('div', { class: 'minis' }, menuBoxes),
+        ]),
+      ]),
+      group('فهرست گفت‌وگوها', [
+        row(arBox, 'بایگانی در نوار کناری', 'به‌جای ردیفی بالای فهرست'),
+        row(stBox, 'استوری‌ها در نوار کناری', 'به‌جای ردیف استوری بالای فهرست'),
+        row(fmBox, 'پوشه‌ها در یک دکمه', 'کنار جعبهٔ جستجو، به‌جای ردیف زبانه‌ها'),
+        row(adBox, 'پنهان کردن تبلیغ‌های بله', 'در فهرست و پایین کانال‌ها'),
+        row(lgBox, 'جای ثابت فهرست', 'اگر فهرست خودبه‌خود چند صفحه پایین بپرد، به جایش برمی‌گردد'),
+        row(soBox, 'گفت‌وگوی تازه‌تر بالاتر', 'میان نتایج هم‌ردیف جستجو'),
+      ]),
+      group('پیام‌ها', [
+        row(udBox, 'نوار «بازگردانی»', 'پس از بازارسال، حذف، ویرایش، خروج، پاک کردن، مسدود کردن و بیرون کردن'),
+        row(ccBox, 'پیام‌های ذخیره‌شده', 'تا وقتی پیام‌های تازه برسند نشان داده می‌شوند'),
+        row(tgDbl, 'دوبار کلیک برای پاسخ', 'روی حباب پیام، مثل تلگرام'),
+        row(tgType, 'نوشتن بی‌کلیک', 'وقتی هیچ جعبه‌ای فعال نیست، حروف به جعبهٔ پیام (یا جستجو) می‌روند'),
+        row(autoBox, 'تبدیل خودکار مارک‌داون', 'هنگام چسباندن در جعبهٔ پیام؛ هنگام ویرایش هرگز'),
+        row(gapSel, 'فاصلهٔ میان صوت‌ها', 'سکوتی که «ادغام صوت‌ها» میان دو صوت می‌گذارد'),
+      ]),
+      group('تاریخ‌ها', [
+        row(fdBox, 'تاریخ کامل', 'شمسی، میلادی و قمری روی برچسب‌های تاریخ گفت‌وگو'),
+        row(calSel, 'تقویم انتخاب تاریخ', 'در کارها و یادآوری‌ها'),
+        row(offSel, 'اصلاح تاریخ قمری', 'اگر با تقویم رسمی یک روز فرق دارد'),
+      ]),
     ];
-    return [settings, el('div', { class: 'set-title', text: 'میان‌برها' }), el('table', { class: 'keys' }, K.map(([k, v]) => el('tr', {}, [el('td', {}, [el('kbd', { text: k, dir: 'ltr' })]), el('td', { text: v })])))];
   }
 
-  const TABS = { snippets, favorites, tasks, reminders, notes, keys };
+  // ---- shortcuts, by group ----
+  const KEYS = [
+    ['همه‌جا', [
+      ['Ctrl+K', 'پنجرهٔ فرمان: باز کردن هر گفت‌وگو یا اجرای هر کار با نوشتن نامش'],
+      ['?', 'فهرست همهٔ میان‌برها (بیرون از جعبه‌های نوشتن)'],
+    ]],
+    ['فهرست گفت‌وگوها', [
+      ['↑ / ↓ و Enter', 'نشان کردن و باز کردن گفت‌وگو در فهرست (وقتی گفت‌وگویی باز نیست)'],
+      ['Alt+L', 'بردن صفحه‌کلید به فهرست گفت‌وگوها از داخل گفت‌وگو (Esc برمی‌گرداند)'],
+      ['Alt+Q', 'فهرست گفت‌وگوهای اخیر'],
+      ['Alt+← / Alt+→', 'گفت‌وگوی قبلی و بعدی'],
+      ['Alt+1 … Alt+9', 'باز کردن برگزیدهٔ ۱ تا ۹'],
+      ['Alt+0', 'برگزیده کردن گفت‌وگوی باز روی شمارهٔ دلخواه'],
+      ['Alt+J', 'گفت‌وگوی ناخواندهٔ بعدی'],
+      ['Alt+] / Alt+[', 'پوشهٔ بعدی و قبلی فهرست'],
+      ['Alt+W', 'حالت کار: پنهان کردن گفت‌وگوهای بی‌صدا (و برگشت)'],
+      ['Alt+U', 'نمایش ناخوانده‌ها (و برگشت)؛ با حالت کار: فقط ناخوانده‌های بی‌صدانشده'],
+      ['Alt+K', 'رنگ گفت‌وگوی باز در فهرست'],
+      ['Alt+P', '«فضای شخصی» (و برگشت به گفت‌وگوی پیشین)'],
+      ['Alt+Shift+C', 'رونوشت نام گفت‌وگوی باز'],
+      ['کلید منو یا Shift+F10', 'منوی بله برای گفت‌وگوی قاب‌دار در فهرست'],
+      ['↑ ↓ Enter', 'حرکت در نتایج جستجو و باز کردن نتیجهٔ برجسته'],
+    ]],
+    ['خواندن گفت‌وگو', [
+      ['Alt+↑', 'حرکت میان پیام‌ها؛ سپس Enter منوی پیام و R F C E D P S L M T N Y U یک کار با یک حرف'],
+      ['Alt+PageUp', 'اولین پیام گفت‌وگو (Alt+PageDown: آخرین پیام)'],
+      ['Alt+G', 'تقویم: رفتن به یک تاریخ در گفت‌وگو'],
+      ['Alt+H', 'حالت محرمانه'],
+      ['J / K / L', 'در نمایشگر ویدئو: ۱۰ ثانیه عقب، پخش و توقف، ۱۰ ثانیه جلو (۰ تا ۹: پرش، Shift+. و Shift+,: سرعت)'],
+      ['نگه داشتن کلیک روی گفت‌وگو', 'پیش‌نمایش پنهان (بی‌خبر کردن فرستنده)'],
+    ]],
+    ['نوشتن و فرستادن', [
+      ['; یا ؛', 'متن آماده، در جعبهٔ پیام'],
+      ['Alt+S', 'جستجوی متن‌های آماده'],
+      ['Alt+E', 'پنل اموجی با صفحه‌کلید (جهت‌ها، Enter، حروف برای جستجو)'],
+      ['Alt+M', 'تبدیل مارک‌داونِ متن جعبه (Ctrl+Shift+F هم کار می‌کند)'],
+      ['Ctrl+Shift+V', 'چسباندن بی‌تبدیل مارک‌داون'],
+      ['Ctrl+Enter', 'فرستادن زیرنویس تصویر، اگر در بله کلید ارسال همین باشد'],
+      ['Alt+Z', 'بازگردانی آخرین کار (بازارسال، حذف، ویرایش، خروج، …)'],
+      ['↑ ↓ Enter', 'انتخاب گفت‌وگو در پنجرهٔ بازارسال'],
+    ]],
+    ['پیام‌ها، کارها و یادداشت‌ها', [
+      ['Shift+کلیک / کشیدن', 'انتخاب چند پیام'],
+      ['Delete / F / R / Ctrl+C', 'وقتی پیام‌هایی انتخاب شده: حذف، بازارسال (یا Ctrl+Enter)، پاسخ، رونوشت با نام و زمان'],
+      ['Alt+C', 'کپی پیام‌های انتخاب‌شده با نام و زمان'],
+      ['کلیک راست روی پیام', 'بازارسال بی‌نام، افزودن به کارها، یادآوری، یادداشت روی پیام، ناخوانده از اینجا'],
+      ['Alt+T', 'فهرست کارها'],
+      ['Alt+N', 'یادداشت خصوصی گفت‌وگوی باز'],
+      ['Alt+Shift+N', 'همهٔ یادداشت‌های همهٔ گفت‌وگوها'],
+    ]],
+  ];
+  // «Alt+← / Alt+→» is two keys, a text such as «کلیک راست روی پیام» one.
+  const keyCaps = (k) => k.split(/( \/ | … | یا | و )/).map((t, i) => (i % 2 ? el('span', { class: 'or', text: t.trim() }) : el('kbd', { text: t, dir: 'auto' })));
+  async function keys() {
+    return KEYS.map(([title, list]) => el('section', {}, [
+      el('h2', { text: title }),
+      el('div', { class: 'box' }, list.map(([k, v]) => el('div', { class: 'key' }, [el('span', { class: 'key-text', text: v }), el('span', { class: 'key-caps' }, keyCaps(k))]))),
+    ]));
+  }
+
+  const TABS = { snippets, favorites, tasks, reminders, notes, settings, keys };
+  if (!TABS[tab]) tab = 'snippets';
+  const tabButtons = document.querySelectorAll('.tabs button');
+  tabButtons.forEach((b) => b.prepend(icon(b.dataset.tab)));
   async function render() {
-    document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+    tabButtons.forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false'));
     const nodes = await TABS[tab]();
     panel.replaceChildren(...nodes);
   }
-  document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => {
+  tabButtons.forEach((b) => b.addEventListener('click', async () => {
     tab = b.dataset.tab;
     try { localStorage.setItem('bp-popup-tab', tab); } catch (_) { /* ignore */ }
-    render();
+    await render();
+    panel.scrollTop = 0;
   }));
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
@@ -319,7 +400,7 @@
   $('#privacy').addEventListener('change', (e) => set('privacy.on', e.target.checked));
   get('workMode.on', false).then((v) => { $('#work').checked = !!v; });
   $('#work').addEventListener('change', (e) => set('workMode.on', e.target.checked));
-  try { $('#ver').textContent = fa(chrome.runtime.getManifest().version); } catch (_) { /* mock */ }
+  try { $('#ver').textContent = 'نسخهٔ ' + fa(chrome.runtime.getManifest().version).replace(/\./g, '٫'); } catch (_) { /* mock */ }
   render();
 })();
 

@@ -484,7 +484,7 @@
     const countLine = p('در حال شمردن…', 'bp-about-muted');
     BP.safe(counts)().then?.((t) => { countLine.textContent = t; }, () => { countLine.textContent = ''; });
 
-    // Settings, also in the popup's «تنظیمات و میان‌برها» tab: paste conversion on/off, the calendar of date pickers, the full date and its lunar correction.
+    // Settings, also in the popup's «تنظیمات» tab: paste conversion on/off, the calendar of date pickers, the full date and its lunar correction.
     const autoBox = el('input', { type: 'checkbox' });
     autoBox.checked = !BP.compose || BP.compose.autoConvert();
     autoBox.addEventListener('change', () => { if (BP.compose) BP.compose.setAutoConvert(autoBox.checked); BP.toast(autoBox.checked ? 'تبدیل خودکار هنگام چسباندن در جعبهٔ پیام تازه روشن شد' : 'تبدیل خودکار خاموش شد؛ دکمهٔ «قالب بله» و Alt+M همچنان تبدیل می‌کنند'); });
