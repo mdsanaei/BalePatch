@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "BalePatch",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "افزونهٔ غیررسمی و متن‌باز برای بلهٔ وب: میان‌برها، فهرست‌های بهتر، یادداشت و کار روی پیام، بازگردانی، متن صوتی روی همین رایانه.",
   "minimum_chrome_version": "111",
   "permissions": [
